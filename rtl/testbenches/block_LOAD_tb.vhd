@@ -15,15 +15,15 @@ architecture rtl of block_LOAD_tb is
     constant D : positive := 64;
     constant p : positive := D / 2;
     constant RD_LAT : positive := 2; 
-    constant BITS : positive := 4;
-    constant IS_FIRST : boolean := false; 
+    constant BITS : positive := 16;
+    constant IS_FIRST : boolean := true; 
     signal clk : std_logic := '0';
     signal cmd : cmd_t := NONE;
     signal wr_L : unsigned(BITS-1 downto 0);
     signal wr_H : unsigned(BITS-1 downto 0);
     signal load_ready : std_logic;
     signal idx : integer := 6;
-    signal done : std_logic;
+    signal busy : std_logic;
     signal q_entry : unsigned(BITS-1 downto 0);
     type test_samples_t is array (natural range <>) of unsigned(BITS-1 downto 0);
     constant test_samples : test_samples_t := (
@@ -49,7 +49,7 @@ begin
             load_ready => load_ready,
             wr_L => wr_L,
             wr_H => wr_H,
-            done => done,
+            busy => busy,
             cmd => cmd,
             q_entry => q_entry,
             q_exit => open,
@@ -73,24 +73,28 @@ begin
         wait until rising_edge(clk);
 
         --ISSUE LOAD CMD--
-        if done = '1' then
+        if busy = '0' then
             cmd <= LOAD;
         end if; 
-        wait until done = '0';
+        wait until busy = '1';
         cmd <= NONE;
-        wait until done = '1';
+        wait until busy = '0';
         
         --ISSUE BUILD CMD--
-        if done = '1' then
+        if busy = '0' then
             cmd <= BUILD;
         end if; 
-        wait until done = '0';
+        wait until busy = '1';
         cmd <= NONE;
-        wait until done = '1';
+        wait until busy = '0';
 
-        q_entry <= x"8";
+        q_entry <= x"5";
         wait until rising_edge(clk);
 
+        wait until rising_edge(clk);
+        wait until rising_edge(clk);
+        wait until rising_edge(clk);
+        wait until rising_edge(clk);
         wait until rising_edge(clk);
         report "simulation ended successfully";
         finish;

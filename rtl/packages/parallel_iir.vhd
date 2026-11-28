@@ -5,7 +5,15 @@ use IEEE.numeric_std.all;
 package Parallel_IIR is
     type cmd_t is (REPLAY, BUILD, LOAD, NONE); --Command strobe
     type block_state is (REPLAY, BUILD_CERT, BUILD_TABLE, LOAD, IDLE);
+    type controller_state_t is (
+        LOAD_START, LOAD_WAIT, 
+        BUILD_START, BUILD_WAIT,
+        CHAIN,
+        REPLAY_START, REPLAY_WAIT,
+        DONE_WAIT
+    );
     function clog2(n : positive) return natural;
+    type data_vec_t is array (natural range <>) of unsigned;
 
 end package;
 

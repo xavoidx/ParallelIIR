@@ -1,4 +1,4 @@
-from Prototyping.FilterSimulation import ParallelFilter
+from prototyping.FilterSimulation import ParallelFilter
 import math
 import random
 

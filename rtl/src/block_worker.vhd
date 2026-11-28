@@ -16,7 +16,7 @@ entity block_worker is
         clk, rst_n : in std_logic;
 
         cmd : in cmd_t;
-        busy, done : out std_logic;
+        busy : out std_logic;
         
         --Memory scheduler
         load_ready : out std_logic;
@@ -28,12 +28,11 @@ entity block_worker is
         q_exit : out unsigned(BITS-1 downto 0);
         q_ok : out std_logic
 
-        /*--REPLAY: Serial pass through the filter
+        --REPLAY: Serial pass through the filter
         rp_entry : in unsigned(BITS-1 downto 0);
         out_data : out unsigned(BITS-1 downto 0);
         out_valid  : out std_logic;
-        out_ready  : in  std_logic;
-        out_last   : out std_logic*/
+        out_last   : out std_logic
 
     );
 
@@ -41,16 +40,14 @@ end entity;
 
 architecture rtl of block_worker is
 
-    --TYPES--
     subtype data_t is unsigned(BITS-1 downto 0);
-    type data_vec_t is array (natural range <>) of data_t;
 
     --CONSTANTS--
     constant L_addr_width : positive := clog2(L);
     constant H_addr_width : positive := clog2(H);
     constant H_start : positive := L - H;
     constant m : positive := D - A;
-    signal R : positive := (D - 1) / m;
+    constant R : positive := (D - 1) / m;
     constant u_width : positive := clog2(R + 1) + clog2(m); --2 Extra bits from multiplying by m
 
     --FSM SIGNALS--
@@ -84,11 +81,16 @@ architecture rtl of block_worker is
     signal table_ok_n, table_ok_r : std_logic := '0';
     type offset_map_t is array (0 to R-1) of unsigned(u_width-1 downto 0);
     signal offset_map_n, offset_map_r : offset_map_t := (others => (others => '0'));
-    
+    signal b_n, b_r : data_t := (others => '0');
+
     --TABLE READ SIGNALS--
     signal q_exit_n, q_exit_r : data_t := (others => '0'); 
     signal q_ok_n, q_ok_r : std_logic := '0';
 
+    --REPLAY SIGNALS--
+    signal rp_entry_n, rp_entry_r : data_t := (others => '0'); 
+    signal out_data_n, out_data_r : data_t := (others => '0');
+    signal out_valid_n, out_valid_r : std_logic := '0';
     --RESET MAP--
     function init_table return offset_map_t is
         variable result : offset_map_t;
@@ -197,12 +199,12 @@ begin
     begin
 
         --DEFAULTS--
-        --out_valid <= '0';
-        --out_last <= '0'; 
-        --out_data <= (others => '0');
-        --q_exit <= (others => '0');
+        out_valid <= '0';
+        out_last <= '0'; 
+        out_data <= (others => '0');
+        q_exit <= (others => '0');
         q_ok <= '0';
-        busy <= '0'; done <= '0';
+        busy <= '0'; 
         load_ready <= '0';
 
         --BUFFER DEFAULTS--
@@ -218,43 +220,52 @@ begin
         table_ok_n <= table_ok_r;
         q_ok_n <= q_ok_r;
 
-        q_ok_v := (table_ok_n = '1') and (q_entry >= l_r) and (q_entry <= l_r + R);
+        q_ok_v := (table_ok_n = '1') and (q_entry >= l_r) and (q_entry - l_r <= R);
         q_ok_n <= '1' when q_ok_v else '0';
         q_exit_n <= (others => '0');
         if q_ok_v then
-            q_exit_n <= resize((offset_map_r(to_integer(q_entry - l_r - 1)) / m), l_r'length) + l_r;
+            q_exit_n <= b_r when q_entry = l_r else
+                resize((offset_map_r(to_integer(q_entry - l_r - 1)) / m), b_r'length) + b_r;
         end if; 
+        
         q_ok <= q_ok_r;
-        q_exit <= q_exit_r; 
+        q_exit <= q_exit_r;
+        b_n <= b_r; 
+        out_valid_n <= out_valid_r;
+        out_data_n <= out_data_r; 
 
         case state is
             --Cmd pulse interpretter
             when IDLE =>
                 busy <= '0'; 
-                done <= '1';
                 case cmd is
                     when LOAD =>
                         next_state <= LOAD;
                         next_count <= 0;
                         addr_count_n <= 0;
                         table_ok_n <= '0';
+                        rd_valid_sr_n <= (others => '0');
                     when REPLAY =>
                         next_state <= REPLAY;
                         next_count <= 0;
                         addr_count_n <= 0;
+                        rp_entry_n <= rp_entry; 
+                        rd_valid_sr_n <= (others => '0');
                     when BUILD =>
                         --RESET THE SHARED BASE RANK TABLE--
                         offset_map_n <= reset_map;
+                        table_ok_n <= '0';
+                        
                         Hbuf_demux_n <= not Hbuf_demux_r;
+
                         next_state <= BUILD_CERT;
                         next_count <= 0;
                         addr_count_n <= 0;
-                        table_ok_n <= '0';
+                        rd_valid_sr_n <= (others => '0');
                     when others => null;
                 end case;
 
             when LOAD =>
-                done <= '0';
                 busy <= '1'; 
                 --Attach L_waddr TO count
                 Lbuf_waddr <= to_unsigned(addr_count_r, L_addr_width); 
@@ -284,7 +295,6 @@ begin
                 end if;
 
             when BUILD_CERT =>
-                done <= '0';
                 busy <= '1'; 
                 SE_x_in(0) <= Hbuf_rdata;
                 SE_x_in(1) <= Hbuf_rdata;
@@ -316,7 +326,6 @@ begin
                 end if; 
 
             when BUILD_TABLE =>
-                done <= '0';
                 busy <= '1'; 
 
                 --ISSUE READS TO L-BUFFER--
@@ -336,6 +345,7 @@ begin
                         offset_map_n(i) <= offset_map_r(i) - m when
                             SE_r < offset_map_r(i) else offset_map_r(i); 
                     end loop;
+                    b_n <= SE_s_out(0);
                 end if;
                 
                 if (rd_issue = '0') and
@@ -348,7 +358,33 @@ begin
                 else
                     next_state <= BUILD_TABLE;
                 end if; 
-        
+            when REPLAY =>
+                busy <= '1'; 
+
+                SE_x_in(0) <= Lbuf_rdata;
+                Lbuf_raddr <= to_unsigned(addr_count_r, L_addr_width);
+                SE_rst_n(0) <= '1'; 
+                addr_count_n <= addr_count_r + 1 when addr_count_r < L - 1 else addr_count_r;  
+                rd_issue <= '1' when addr_count_r < L - 1 else '0';
+
+                rd_valid_sr_n <= rd_valid_sr_r(RD_LAT-2 downto 0) & rd_issue;
+                Lbuf_en <= '1';
+                SE_in_valid(0) <= rd_valid_sr_r(RD_LAT-1); 
+                
+                SE_en(0) <= '1';
+                SE_rst_n(0) <= '1';
+                SE_s_entry(0) <= rp_entry_r;
+                next_count <= 1; 
+                SE_ld(0) <= '1' when count = 0 else '0';
+                out_valid_n <= SE_out_valid(0);
+                out_data_n <= SE_s_out(0);
+                if (rd_issue = '0') and
+                        (SE_out_valid = (SE_out_valid'range => '0')) and
+                        (rd_valid_sr_r = (rd_valid_sr_r'range => '0')) then
+                    next_state <= IDLE;
+                    out_last <= '1';
+                end if;
+                    
             when others => next_state <= IDLE; 
         end case;
     end process;
@@ -370,6 +406,10 @@ begin
                 h_r <= h_n;
                 q_exit_r <= q_exit_n;
                 q_ok_r <= q_ok_n;
+                b_r <= b_n;
+                rp_entry_r <= rp_entry_n;
+                out_data_r <= out_data_n;
+                out_valid_r <= out_valid_n;
             end if;
         end if; 
     end process;
