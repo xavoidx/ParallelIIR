@@ -6,11 +6,11 @@ VHDL := sample_buf serial_executor block_worker
 VHDL_PACKAGES := parallel_iir
 SRCS := $(foreach file, $(VHDL), src/$(file).vhd)
 PACKAGES := $(foreach file, $(VHDL_PACKAGES), packages/$(file).vhd)
-LOAD_TB_SRCS := testbenches/block_LOAD_tb.vhd 
+WORKER_TB_SRCS := testbenches/block_worker_tb.vhd 
 SERIAL_EXECUTOR_TB_SRCS := testbenches/serial_executor_tb.vhd
 
 
-.PHONY : block_load_tb clean 
+.PHONY : block_worker_tb clean 
 
 $(BUILD): 
 	mkdir -p $@
@@ -18,11 +18,11 @@ $(BUILD):
 $(WAVES):
 	mkdir -p $@
 
-block_load_tb : $(BUILD)/block_load_tb \
+block_worker_tb : $(BUILD)/block_worker_tb \
 	| $(BUILD) $(WAVES)
 	$(BUILD)/$@ --stop-time=600ns --wave=$(WAVES)/$@.ghw
 
-$(BUILD)/block_load_tb : $(PACKAGES) $(SRCS) $(LOAD_TB_SRCS) | $(BUILD)
+$(BUILD)/block_worker_tb : $(PACKAGES) $(SRCS) $(worker_TB_SRCS) | $(BUILD)
 	$(GHDL) -i $(STD) --workdir=$(BUILD) $^
 	$(GHDL) -m $(STD) --workdir=$(BUILD) -o $@ $(notdir $@)
 

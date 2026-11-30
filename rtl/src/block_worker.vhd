@@ -26,7 +26,7 @@ entity block_worker is
         --MAP LOOKUP: For chaining together entry and exit states
         q_entry : in unsigned(BITS-1 downto 0);
         q_exit : out unsigned(BITS-1 downto 0);
-        q_ok : out std_logic
+        q_ok : out std_logic;
 
         --REPLAY: Serial pass through the filter
         rp_entry : in unsigned(BITS-1 downto 0);
@@ -70,7 +70,7 @@ architecture rtl of block_worker is
     signal s_n, s_r : data_t := (others => '0');
     
     --SERIAL EXECUTOR SIGNALS--
-    signal SE_s_entry, SE_s_out, SE_x_in : data_vec_t(0 to 1); 
+    signal SE_s_entry, SE_s_out, SE_x_in : data_vec_t(0 to 1)(BITS-1 downto 0); 
     signal SE_in_valid, SE_ld, SE_en, SE_rst_n, SE_out_valid : std_logic_vector(1 downto 0); 
     signal SE_r : unsigned(clog2(D)-1 downto 0); 
 
@@ -227,7 +227,7 @@ begin
             q_exit_n <= b_r when q_entry = l_r else
                 resize((offset_map_r(to_integer(q_entry - l_r - 1)) / m), b_r'length) + b_r;
         end if; 
-        
+
         q_ok <= q_ok_r;
         q_exit <= q_exit_r;
         b_n <= b_r; 

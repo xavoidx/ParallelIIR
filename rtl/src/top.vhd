@@ -13,10 +13,10 @@ entity top is
     port (
         data_in : in data_vec_t (0 to P-1)(BITS-1 downto 0); 
         in_valid : in std_logic;
-        full, in_ready : out std_logic; 
+        in_ready : out std_logic; 
         data_out : out data_vec_t (0 to P-1)(BITS-1 downto 0); 
         out_valid : out std_logic;
-        done : out std_logic;
+        busy : out std_logic;
         rst_n, en : in std_logic; 
         clk : in std_logic
     );
@@ -40,7 +40,7 @@ begin
             clk => clk, rst_n => rst_n,
             cmd => BW_cmd,
             busy => BW_busy(i);
-            load_ready => load_ready(i);
+            load_ready => (load_ready'range => in_valid);
             wr_L => data_in(i);
             wr_H => data_in((i-1) mod P);
             q_entry => BW_q_entry(i);
@@ -59,17 +59,16 @@ begin
             A => A, D => D, p => p, RD_LAT => RD_LAT
         )
         port map (
-            cmd => BW_cmd;
-            clk, rst_n, en, start : in std_logic;
-            cmd : out cmd_t;
-            BW_busy : in std_logic_vector(P-1 downto 0);
-            BW_q_entry : out data_vec_t (0 to P-1)(BITS-1 downto 0); 
-            BW_q_exit : in data_vec_t (0 to P-1)(BITS-1 downto 0); 
-            BW_q_ok : in std_logic_vector(P-1 downto 0);
+            cmd => BW_cmd,
+            clk => clk, rst_n => rst_n, en => en, busy => busy;
 
-            BW_rp_entry : out data_vec_t (0 to P-1)(BITS-1 downto 0); 
-            BW_out_valid : in std_logic_vector(P-1 downto 0);
-            BW_out_last : in std_logic_vector(P-1 downto 0)
+            BW_busy => BW_busy, BW_q_entry => BW_q_entry,
+            BW_q_entry => BW_q_entry, BW_q_exit => BW_q_exit,
+            BW_q_ok => BW_q_ok,
+
+            BW_rp_entry => BW_rp_entry, 
+            BW_out_valid => BW_out_valid,
+            BW_out_last => BW_out_last
         );
 
     

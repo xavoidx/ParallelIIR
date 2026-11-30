@@ -1,11 +1,11 @@
 {
   "extensionVersion": "1.6.1",
   "fileName": "/Users/owenroush/Projects/ParallelIIR/rtl/waves/block_load_tb.ghw",
-  "markerTime": 29477397,
+  "markerTime": 398681800,
   "altMarkerTime": null,
   "displayTimeUnit": "ns",
   "selectedSignal": {
-    "name": "block_load_tb.block_worker_dut.offset_map_r.[10]",
+    "name": "block_load_tb.block_worker_dut.offset_map_r.[2]",
     "msb": 6,
     "lsb": 0
   },
@@ -20,7 +20,7 @@
       "children": [
         {
           "dataType": "netlist-variable",
-          "netlistId": 147,
+          "netlistId": 157,
           "name": "[7]",
           "scopePath": [
             "block_load_tb",
@@ -39,7 +39,7 @@
         },
         {
           "dataType": "netlist-variable",
-          "netlistId": 140,
+          "netlistId": 150,
           "name": "[0]",
           "scopePath": [
             "block_load_tb",
@@ -58,7 +58,7 @@
         },
         {
           "dataType": "netlist-variable",
-          "netlistId": 141,
+          "netlistId": 151,
           "name": "[1]",
           "scopePath": [
             "block_load_tb",
@@ -77,7 +77,7 @@
         },
         {
           "dataType": "netlist-variable",
-          "netlistId": 142,
+          "netlistId": 152,
           "name": "[2]",
           "scopePath": [
             "block_load_tb",
@@ -96,7 +96,7 @@
         },
         {
           "dataType": "netlist-variable",
-          "netlistId": 143,
+          "netlistId": 153,
           "name": "[3]",
           "scopePath": [
             "block_load_tb",
@@ -115,7 +115,7 @@
         },
         {
           "dataType": "netlist-variable",
-          "netlistId": 144,
+          "netlistId": 154,
           "name": "[4]",
           "scopePath": [
             "block_load_tb",
@@ -134,7 +134,7 @@
         },
         {
           "dataType": "netlist-variable",
-          "netlistId": 145,
+          "netlistId": 155,
           "name": "[5]",
           "scopePath": [
             "block_load_tb",
@@ -153,7 +153,7 @@
         },
         {
           "dataType": "netlist-variable",
-          "netlistId": 146,
+          "netlistId": 156,
           "name": "[6]",
           "scopePath": [
             "block_load_tb",
@@ -179,7 +179,7 @@
       "children": [
         {
           "dataType": "netlist-variable",
-          "netlistId": 130,
+          "netlistId": 140,
           "name": "[9]",
           "scopePath": [
             "block_load_tb",
@@ -198,7 +198,7 @@
         },
         {
           "dataType": "netlist-variable",
-          "netlistId": 121,
+          "netlistId": 131,
           "name": "[0]",
           "scopePath": [
             "block_load_tb",
@@ -217,7 +217,7 @@
         },
         {
           "dataType": "netlist-variable",
-          "netlistId": 122,
+          "netlistId": 132,
           "name": "[1]",
           "scopePath": [
             "block_load_tb",
@@ -236,7 +236,7 @@
         },
         {
           "dataType": "netlist-variable",
-          "netlistId": 123,
+          "netlistId": 133,
           "name": "[2]",
           "scopePath": [
             "block_load_tb",
@@ -255,7 +255,7 @@
         },
         {
           "dataType": "netlist-variable",
-          "netlistId": 124,
+          "netlistId": 134,
           "name": "[3]",
           "scopePath": [
             "block_load_tb",
@@ -274,7 +274,7 @@
         },
         {
           "dataType": "netlist-variable",
-          "netlistId": 125,
+          "netlistId": 135,
           "name": "[4]",
           "scopePath": [
             "block_load_tb",
@@ -293,7 +293,7 @@
         },
         {
           "dataType": "netlist-variable",
-          "netlistId": 126,
+          "netlistId": 136,
           "name": "[5]",
           "scopePath": [
             "block_load_tb",
@@ -312,7 +312,7 @@
         },
         {
           "dataType": "netlist-variable",
-          "netlistId": 127,
+          "netlistId": 137,
           "name": "[6]",
           "scopePath": [
             "block_load_tb",
@@ -331,7 +331,7 @@
         },
         {
           "dataType": "netlist-variable",
-          "netlistId": 128,
+          "netlistId": 138,
           "name": "[7]",
           "scopePath": [
             "block_load_tb",
@@ -350,7 +350,7 @@
         },
         {
           "dataType": "netlist-variable",
-          "netlistId": 129,
+          "netlistId": 139,
           "name": "[8]",
           "scopePath": [
             "block_load_tb",
@@ -376,7 +376,7 @@
       "children": [
         {
           "dataType": "netlist-variable",
-          "netlistId": 23,
+          "netlistId": 27,
           "name": "addr_count_r",
           "scopePath": [
             "block_load_tb",
@@ -393,7 +393,7 @@
         },
         {
           "dataType": "netlist-variable",
-          "netlistId": 21,
+          "netlistId": 25,
           "name": "count",
           "scopePath": [
             "block_load_tb",
@@ -410,7 +410,7 @@
         },
         {
           "dataType": "netlist-variable",
-          "netlistId": 10,
+          "netlistId": 11,
           "name": "cmd",
           "scopePath": [
             "block_load_tb",
@@ -427,7 +427,7 @@
         },
         {
           "dataType": "netlist-variable",
-          "netlistId": 19,
+          "netlistId": 23,
           "name": "state",
           "scopePath": [
             "block_load_tb",
@@ -451,7 +451,7 @@
       "children": [
         {
           "dataType": "netlist-variable",
-          "netlistId": 58,
+          "netlistId": 62,
           "name": "l_r",
           "scopePath": [
             "block_load_tb",
@@ -468,7 +468,7 @@
         },
         {
           "dataType": "netlist-variable",
-          "netlistId": 60,
+          "netlistId": 64,
           "name": "h_r",
           "scopePath": [
             "block_load_tb",
@@ -485,7 +485,7 @@
         },
         {
           "dataType": "netlist-variable",
-          "netlistId": 109,
+          "netlistId": 113,
           "name": "b_r",
           "scopePath": [
             "block_load_tb",
@@ -502,7 +502,7 @@
         },
         {
           "dataType": "netlist-variable",
-          "netlistId": 87,
+          "netlistId": 91,
           "name": "[0]",
           "scopePath": [
             "block_load_tb",
@@ -520,7 +520,7 @@
         },
         {
           "dataType": "netlist-variable",
-          "netlistId": 88,
+          "netlistId": 92,
           "name": "[1]",
           "scopePath": [
             "block_load_tb",
@@ -538,7 +538,7 @@
         },
         {
           "dataType": "netlist-variable",
-          "netlistId": 89,
+          "netlistId": 93,
           "name": "[2]",
           "scopePath": [
             "block_load_tb",
@@ -556,7 +556,7 @@
         },
         {
           "dataType": "netlist-variable",
-          "netlistId": 90,
+          "netlistId": 94,
           "name": "[3]",
           "scopePath": [
             "block_load_tb",
@@ -574,7 +574,7 @@
         },
         {
           "dataType": "netlist-variable",
-          "netlistId": 91,
+          "netlistId": 95,
           "name": "[4]",
           "scopePath": [
             "block_load_tb",
@@ -592,7 +592,7 @@
         },
         {
           "dataType": "netlist-variable",
-          "netlistId": 92,
+          "netlistId": 96,
           "name": "[5]",
           "scopePath": [
             "block_load_tb",
@@ -610,7 +610,7 @@
         },
         {
           "dataType": "netlist-variable",
-          "netlistId": 93,
+          "netlistId": 97,
           "name": "[6]",
           "scopePath": [
             "block_load_tb",
@@ -628,7 +628,7 @@
         },
         {
           "dataType": "netlist-variable",
-          "netlistId": 94,
+          "netlistId": 98,
           "name": "[7]",
           "scopePath": [
             "block_load_tb",
@@ -646,7 +646,7 @@
         },
         {
           "dataType": "netlist-variable",
-          "netlistId": 95,
+          "netlistId": 99,
           "name": "[8]",
           "scopePath": [
             "block_load_tb",
@@ -664,7 +664,7 @@
         },
         {
           "dataType": "netlist-variable",
-          "netlistId": 96,
+          "netlistId": 100,
           "name": "[9]",
           "scopePath": [
             "block_load_tb",
@@ -682,7 +682,7 @@
         },
         {
           "dataType": "netlist-variable",
-          "netlistId": 97,
+          "netlistId": 101,
           "name": "[10]",
           "scopePath": [
             "block_load_tb",
@@ -700,7 +700,7 @@
         },
         {
           "dataType": "netlist-variable",
-          "netlistId": 98,
+          "netlistId": 102,
           "name": "[11]",
           "scopePath": [
             "block_load_tb",
@@ -718,7 +718,7 @@
         },
         {
           "dataType": "netlist-variable",
-          "netlistId": 99,
+          "netlistId": 103,
           "name": "[12]",
           "scopePath": [
             "block_load_tb",
@@ -736,7 +736,7 @@
         },
         {
           "dataType": "netlist-variable",
-          "netlistId": 100,
+          "netlistId": 104,
           "name": "[13]",
           "scopePath": [
             "block_load_tb",
@@ -754,7 +754,7 @@
         },
         {
           "dataType": "netlist-variable",
-          "netlistId": 101,
+          "netlistId": 105,
           "name": "[14]",
           "scopePath": [
             "block_load_tb",
@@ -772,7 +772,7 @@
         },
         {
           "dataType": "netlist-variable",
-          "netlistId": 102,
+          "netlistId": 106,
           "name": "[15]",
           "scopePath": [
             "block_load_tb",
@@ -790,7 +790,7 @@
         },
         {
           "dataType": "netlist-variable",
-          "netlistId": 103,
+          "netlistId": 107,
           "name": "[16]",
           "scopePath": [
             "block_load_tb",
@@ -808,7 +808,7 @@
         },
         {
           "dataType": "netlist-variable",
-          "netlistId": 104,
+          "netlistId": 108,
           "name": "[17]",
           "scopePath": [
             "block_load_tb",
@@ -826,7 +826,7 @@
         },
         {
           "dataType": "netlist-variable",
-          "netlistId": 105,
+          "netlistId": 109,
           "name": "[18]",
           "scopePath": [
             "block_load_tb",
@@ -844,7 +844,7 @@
         },
         {
           "dataType": "netlist-variable",
-          "netlistId": 106,
+          "netlistId": 110,
           "name": "[19]",
           "scopePath": [
             "block_load_tb",
@@ -862,7 +862,7 @@
         },
         {
           "dataType": "netlist-variable",
-          "netlistId": 107,
+          "netlistId": 111,
           "name": "[20]",
           "scopePath": [
             "block_load_tb",
@@ -887,7 +887,7 @@
       "children": [
         {
           "dataType": "netlist-variable",
-          "netlistId": 111,
+          "netlistId": 115,
           "name": "q_exit_r",
           "scopePath": [
             "block_load_tb",
@@ -938,7 +938,7 @@
         },
         {
           "dataType": "netlist-variable",
-          "netlistId": 65,
+          "netlistId": 69,
           "name": "table_ok_r",
           "scopePath": [
             "block_load_tb",

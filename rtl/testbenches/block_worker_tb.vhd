@@ -4,10 +4,10 @@ use IEEE.numeric_std.all;
 use work.Parallel_IIR.all;
 use std.env.all;
 
-entity block_LOAD_tb is
+entity block_worker_tb is
 end entity;
 
-architecture rtl of block_LOAD_tb is
+architecture rtl of block_worker_tb is
     
     constant L : positive := 10;
     constant H : positive := 8;
@@ -15,7 +15,7 @@ architecture rtl of block_LOAD_tb is
     constant D : positive := 64;
     constant p : positive := D / 2;
     constant RD_LAT : positive := 2; 
-    constant BITS : positive := 16;
+    constant BITS : positive := 4;
     constant IS_FIRST : boolean := true; 
     signal clk : std_logic := '0';
     signal cmd : cmd_t := NONE;
@@ -25,6 +25,7 @@ architecture rtl of block_LOAD_tb is
     signal idx : integer := 6;
     signal busy : std_logic;
     signal q_entry : unsigned(BITS-1 downto 0);
+    signal rp_entry : unsigned(BITS-1 downto 0);
     type test_samples_t is array (natural range <>) of unsigned(BITS-1 downto 0);
     constant test_samples : test_samples_t := (
         x"0", x"1", x"2", x"3", x"4", x"5", x"6", x"7", x"8", x"9", x"A", x"B", x"C", x"D", x"E", x"F"
@@ -51,6 +52,7 @@ begin
             wr_H => wr_H,
             busy => busy,
             cmd => cmd,
+            rp_entry => rp_entry,
             q_entry => q_entry,
             q_exit => open,
             q_ok => open

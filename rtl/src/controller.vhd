@@ -12,6 +12,8 @@ entity block_controller is
     port (
         clk, rst_n, en, start : in std_logic;
         cmd : out cmd_t;
+        busy : out std_logic;
+
         BW_busy : in std_logic_vector(P-1 downto 0);
         BW_q_entry : out data_vec_t (0 to P-1)(BITS-1 downto 0); 
         BW_q_exit : in data_vec_t (0 to P-1)(BITS-1 downto 0); 
@@ -41,11 +43,13 @@ begin
         s_chain_n <= s_chain_r;
         s_last_n <= s_last_r;
         cmd <= NONE;
+        done <= '1';
         case state_r is
             when DONE_WAIT =>
                 state_n <= LOAD_START when
                     BW_busy = '0' and start = '1';
                 else DONE_WAIT;
+                done <= '0';
             when LOAD_START =>
                 state_n <= LOAD_WAIT when
                     BW_busy = '1';
