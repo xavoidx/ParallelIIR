@@ -1,0 +1,160 @@
+{
+  "extensionVersion": "1.6.1",
+  "fileName": "/Users/owenroush/Projects/ParallelIIR/rtl/waves/block_worker_tb.ghw",
+  "markerTime": 398681800,
+  "altMarkerTime": null,
+  "displayTimeUnit": "ns",
+  "selectedSignal": {
+    "name": "block_worker_tb.clk",
+    "msb": -1,
+    "lsb": -1
+  },
+  "zoomRatio": 0.0000018753346984800175,
+  "scrollLeft": 39991916,
+  "defaultPixelTime": 10000000,
+  "displayedSignals": [
+    {
+      "dataType": "signal-group",
+      "groupName": "HBuf",
+      "collapseState": 1,
+      "children": [
+        {
+          "dataType": "netlist-variable",
+          "name": "[7]",
+          "scopePath": [],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "fullPath",
+          "customName": "[7]",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "[0]",
+          "scopePath": [],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "fullPath",
+          "customName": "[0]",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "[1]",
+          "scopePath": [],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "fullPath",
+          "customName": "[1]",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "[2]",
+          "scopePath": [],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "fullPath",
+          "customName": "[2]",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "[3]",
+          "scopePath": [],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "fullPath",
+          "customName": "[3]",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "[4]",
+          "scopePath": [],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "fullPath",
+          "customName": "[4]",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "[5]",
+          "scopePath": [],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "fullPath",
+          "customName": "[5]",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "[6]",
+          "scopePath": [],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "fullPath",
+          "customName": "[6]",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        }
+      ]
+    },
+    {
+      "dataType": "netlist-variable",
+      "netlistId": 5,
+      "name": "busy",
+      "scopePath": [
+        "block_worker_tb"
+      ],
+      "numberFormat": "binary",
+      "colorIndex": 0,
+      "rowHeight": 1,
+      "verticalScale": 1,
+      "nameType": "fullPath",
+      "customName": "busy",
+      "renderType": "binary",
+      "valueLinkEnable": false
+    },
+    {
+      "dataType": "netlist-variable",
+      "netlistId": 0,
+      "name": "clk",
+      "scopePath": [
+        "block_worker_tb"
+      ],
+      "numberFormat": "binary",
+      "colorIndex": 0,
+      "rowHeight": 1,
+      "verticalScale": 1,
+      "nameType": "fullPath",
+      "customName": "clk",
+      "renderType": "binary",
+      "valueLinkEnable": false
+    }
+  ]
+}

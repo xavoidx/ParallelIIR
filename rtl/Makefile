@@ -22,7 +22,7 @@ block_worker_tb : $(BUILD)/block_worker_tb \
 	| $(BUILD) $(WAVES)
 	$(BUILD)/$@ --stop-time=600ns --wave=$(WAVES)/$@.ghw
 
-$(BUILD)/block_worker_tb : $(PACKAGES) $(SRCS) $(worker_TB_SRCS) | $(BUILD)
+$(BUILD)/block_worker_tb : $(PACKAGES) $(SRCS) $(WORKER_TB_SRCS) | $(BUILD)
 	$(GHDL) -i $(STD) --workdir=$(BUILD) $^
 	$(GHDL) -m $(STD) --workdir=$(BUILD) -o $@ $(notdir $@)
 

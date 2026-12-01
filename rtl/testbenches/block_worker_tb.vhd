@@ -19,8 +19,7 @@ architecture rtl of block_worker_tb is
     constant IS_FIRST : boolean := true; 
     signal clk : std_logic := '0';
     signal cmd : cmd_t := NONE;
-    signal wr_L : unsigned(BITS-1 downto 0);
-    signal wr_H : unsigned(BITS-1 downto 0);
+    signal wr : unsigned(BITS-1 downto 0);
     signal load_ready : std_logic;
     signal idx : integer := 6;
     signal busy : std_logic;
@@ -48,19 +47,18 @@ begin
             clk => clk,
             rst_n => '1',
             load_ready => load_ready,
-            wr_L => wr_L,
-            wr_H => wr_H,
+            wr => wr,
             busy => busy,
             cmd => cmd,
             rp_entry => rp_entry,
+            
             q_entry => q_entry,
             q_exit => open,
             q_ok => open
         );
 
     clk <= not clk after 5 ns;
-    wr_L <= test_samples(idx mod test_samples'length);
-    wr_H <= test_samples(idx mod test_samples'length);
+    wr <= test_samples(idx mod test_samples'length);
 
     process(clk) begin
         if rising_edge(clk) then
@@ -76,7 +74,7 @@ begin
 
         --ISSUE LOAD CMD--
         if busy = '0' then
-            cmd <= LOAD;
+            cmd <= BUILD;
         end if; 
         wait until busy = '1';
         cmd <= NONE;
@@ -84,8 +82,10 @@ begin
         
         --ISSUE BUILD CMD--
         if busy = '0' then
-            cmd <= BUILD;
+            cmd <= REPLAY;
+            rp_entry <= x"8";
         end if; 
+
         wait until busy = '1';
         cmd <= NONE;
         wait until busy = '0';
@@ -93,11 +93,7 @@ begin
         q_entry <= x"5";
         wait until rising_edge(clk);
 
-        wait until rising_edge(clk);
-        wait until rising_edge(clk);
-        wait until rising_edge(clk);
-        wait until rising_edge(clk);
-        wait until rising_edge(clk);
+
         report "simulation ended successfully";
         finish;
         

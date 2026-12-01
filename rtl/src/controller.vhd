@@ -46,19 +46,10 @@ begin
         done <= '1';
         case state_r is
             when DONE_WAIT =>
-                state_n <= LOAD_START when
+                state_n <= BUILD_START when
                     BW_busy = '0' and start = '1';
                 else DONE_WAIT;
                 done <= '0';
-            when LOAD_START =>
-                state_n <= LOAD_WAIT when
-                    BW_busy = '1';
-                else LOAD_START;
-                cmd <= LOAD;
-            when LOAD_WAIT => 
-                state_n <= BUILD_START when
-                    BW_busy = '0';
-                else LOAD_WAIT;
             when BUILD_START =>
                 state_n <= BUILD_WAIT when
                     BW_busy = '1';

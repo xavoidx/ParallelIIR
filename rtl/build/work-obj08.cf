@@ -1,19 +1,16 @@
 v 4
-file "/Users/owenroush/Projects/ParallelIIR/rtl/" "packages/parallel_iir.vhd" "e65f63859f1ae649b8f37531b12734d1c77613ae" "20261128184629.567":
-  package parallel_iir at 1( 0) + 0 on 17 body;
-  package body parallel_iir at 20( 527) + 0 on 18;
-file "/Users/owenroush/Projects/ParallelIIR/rtl/" "src/sample_buf.vhd" "db27c570bd79180d9586a002fe60cf8477425650" "20261128184629.639":
-  entity sample_buf at 1( 0) + 0 on 19;
-  architecture rtl of sample_buf at 20( 475) + 0 on 20;
-file "/Users/owenroush/Projects/ParallelIIR/rtl/" "src/serial_executor.vhd" "b74f4471c34f44e9bfebe5ee7c705ddd1975a770" "20261128184629.689":
-  entity serial_executor at 1( 0) + 0 on 21;
-  architecture rtl of serial_executor at 22( 550) + 0 on 22;
-file "/Users/owenroush/Projects/ParallelIIR/rtl/" "src/block_worker.vhd" "df4245ecd5609e095ffbc0a112100c82e9c31f43" "20261128184629.747":
-  entity block_worker at 1( 0) + 0 on 23;
-  architecture rtl of block_worker at 41( 973) + 0 on 24;
-file "/Users/owenroush/Projects/ParallelIIR/rtl/" "testbenches/serial_executor_tb.vhd" "db2e97614edb8cee6bc8c0ae6a180211f3cb4aa7" "20261119164133.831":
-  entity serial_executor_tb at 1( 0) + 0 on 15;
-  architecture rtl of serial_executor_tb at 10( 157) + 0 on 16;
-file "/Users/owenroush/Projects/ParallelIIR/rtl/" "testbenches/block_LOAD_tb.vhd" "8fae3497ec9d2bd5a6bdf9448c57f455a36bce17" "20261128184630.098":
-  entity block_load_tb at 1( 0) + 0 on 25;
-  architecture rtl of block_load_tb at 10( 151) + 0 on 26;
+file "/Users/owenroush/Projects/ParallelIIR/rtl/" "testbenches/block_worker_tb.vhd" "d67cd66c81567bed7f367aea83804cc7f8261114" "20261201180044.665":
+  entity block_worker_tb at 1( 0) + 0 on 19;
+  architecture rtl of block_worker_tb at 10( 153) + 0 on 20;
+file "/Users/owenroush/Projects/ParallelIIR/rtl/" "src/block_worker.vhd" "a8ea52c889913a693064c7f521c49946be2265dc" "20261201180044.425":
+  entity block_worker at 1( 0) + 0 on 17;
+  architecture rtl of block_worker at 40( 926) + 0 on 18;
+file "/Users/owenroush/Projects/ParallelIIR/rtl/" "src/serial_executor.vhd" "a28d95e17298be65fbe000b44fca1e5c132cd17c" "20261201180044.360":
+  entity serial_executor at 1( 0) + 0 on 15;
+  architecture rtl of serial_executor at 25( 633) + 0 on 16;
+file "/Users/owenroush/Projects/ParallelIIR/rtl/" "src/sample_buf.vhd" "f244d572aa5b7976046b6a381b18ced95d41ca4e" "20261201180044.296":
+  entity sample_buf at 1( 0) + 0 on 13;
+  architecture rtl of sample_buf at 24( 607) + 0 on 14;
+file "/Users/owenroush/Projects/ParallelIIR/rtl/" "packages/parallel_iir.vhd" "9dffd82c0074ff57c22cc9404c572479bd7ecc3b" "20261201180044.186":
+  package parallel_iir at 1( 0) + 0 on 11 body;
+  package body parallel_iir at 26( 849) + 0 on 12;

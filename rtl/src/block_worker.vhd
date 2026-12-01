@@ -20,8 +20,7 @@ entity block_worker is
         
         --Memory scheduler
         load_ready : out std_logic;
-        wr_L : in unsigned(BITS-1 downto 0);
-        wr_H : in unsigned(BITS-1 downto 0);
+        wr : in unsigned(BITS-1 downto 0);
 
         --MAP LOOKUP: For chaining together entry and exit states
         q_entry : in unsigned(BITS-1 downto 0);
@@ -52,26 +51,22 @@ architecture rtl of block_worker is
 
     --FSM SIGNALS--
     signal state, next_state : block_state := IDLE;
-    signal count, next_count : integer := 0; 
     signal addr_count_r, addr_count_n : integer := 0; 
 
     --BUFFER LOADING SIGNALS--
-    signal Lbuf_we, Lbuf_en, Hbuf_we, Hbuf_en: std_logic := '0';
-    signal Hbuf1_we, Hbuf1_en : std_logic := '0';
-    signal Hbuf2_we, Hbuf2_en : std_logic := '0'; --Only for first block
-    signal Hbuf1_rdata, Hbuf2_rdata : data_t; 
-    signal Hbuf_demux_r, Hbuf_demux_n : std_logic := '0';
+    signal Lbuf_we, Lbuf_en: std_logic := '0';
     signal Lbuf_raddr, Lbuf_waddr : unsigned(L_addr_width-1 downto 0);
-    signal Hbuf_raddr, Hbuf_waddr : unsigned(H_addr_width-1 downto 0); 
-    signal Hbuf_rdata, Lbuf_rdata : data_t; 
-
+    signal Lbuf_rdata : data_t; 
+    signal Lbuf_tag_in, Lbuf_tag_out : SE_tag := (others => '0');
+    signal Lbuf_raddr_valid, Lbuf_rdata_valid : std_logic := '0'; 
     constant smin : data_t := (others => '0');
     constant smax : data_t := (others => '1');
     signal s_n, s_r : data_t := (others => '0');
     
     --SERIAL EXECUTOR SIGNALS--
-    signal SE_s_entry, SE_s_out, SE_x_in : data_vec_t(0 to 1)(BITS-1 downto 0); 
-    signal SE_in_valid, SE_ld, SE_en, SE_rst_n, SE_out_valid : std_logic_vector(1 downto 0); 
+    signal SE_s_entry, SE_s_out, SE_x_in : unsigned(BITS-1 downto 0); 
+    signal SE_in_valid, SE_ld, SE_en, SE_rst_n, SE_out_valid : std_logic; 
+    signal SE_tag_in, SE_tag_out : SE_tag := (others => '0');
     signal SE_r : unsigned(clog2(D)-1 downto 0); 
 
     --TABLE BUILDING SIGNALS--
@@ -82,6 +77,7 @@ architecture rtl of block_worker is
     type offset_map_t is array (0 to R-1) of unsigned(u_width-1 downto 0);
     signal offset_map_n, offset_map_r : offset_map_t := (others => (others => '0'));
     signal b_n, b_r : data_t := (others => '0');
+    signal build_en_n, build_en_r : std_logic := '0';
 
     --TABLE READ SIGNALS--
     signal q_exit_n, q_exit_r : data_t := (others => '0'); 
@@ -90,7 +86,6 @@ architecture rtl of block_worker is
     --REPLAY SIGNALS--
     signal rp_entry_n, rp_entry_r : data_t := (others => '0'); 
     signal out_data_n, out_data_r : data_t := (others => '0');
-    signal out_valid_n, out_valid_r : std_logic := '0';
     --RESET MAP--
     function init_table return offset_map_t is
         variable result : offset_map_t;
@@ -116,82 +111,23 @@ begin
             en => Lbuf_en,
             waddr => Lbuf_waddr, 
             raddr => Lbuf_raddr, 
-            wdata => wr_L,
-            rdata => Lbuf_rdata
-        );
-
-    H_buffer : entity work.sample_buf
-        generic map (
-            DEPTH => H,
-            DATA_WIDTH => BITS
-        )
-        port map (
-            clk => clk,
-            we => Hbuf1_we,
-            en => Hbuf1_en,
-            waddr => Hbuf_waddr,
-            raddr => Hbuf_raddr,
-            wdata => wr_H,
-            rdata => Hbuf1_rdata
+            wdata => wr,
+            rdata => Lbuf_rdata,
+            raddr_valid => Lbuf_raddr_valid,
+            rdata_valid => Lbuf_rdata_valid,
+            tag_in => Lbuf_tag_in,
+            tag_out => Lbuf_tag_out
         );
     
-    --The first block has a second H-buffer so it can store 
-    --the rail of the last block for the next set of inputs.
-    --The Hbuf_we and Hbuf_en have to be demuxed to the proper
-    --buffer for the first block.
-    Hbuf2 : if IS_FIRST = true generate
-        H_buffer_next : entity work.sample_buf
-        generic map (
-            DEPTH => H,
-            DATA_WIDTH => BITS
-        )
-        port map (
-            clk => clk,
-            we => Hbuf2_we,
-            en => Hbuf2_en,
-            waddr => Hbuf_waddr,
-            raddr => Hbuf_raddr,
-            wdata => wr_H,
-            rdata => Hbuf2_rdata
-        ); 
-    end generate; 
-
-    process(Hbuf_demux_r, Hbuf_en, Hbuf_we, Hbuf1_rdata, Hbuf2_rdata) begin
-        if IS_FIRST = true then
-            if Hbuf_demux_r = '0' then
-                Hbuf1_en <= Hbuf_en;
-                Hbuf1_we <= Hbuf_we;
-                Hbuf_rdata <= Hbuf1_rdata; 
-            else
-                Hbuf2_en <= Hbuf_en;
-                Hbuf2_we <= Hbuf_we;
-                Hbuf_rdata <= Hbuf2_rdata; 
-            end if;
-        else
-            Hbuf1_en <= Hbuf_en;
-            Hbuf1_we <= Hbuf_we;
-            Hbuf_rdata <= Hbuf1_rdata; 
-        end if;
-    end process;
-
-    SE0 : entity work.serial_executor
+    SE : entity work.serial_executor
         generic map (
             A => A, Dlog2 => clog2(D), BITS => BITS, p => p
         )
         port map (
-            clk => clk, s_entry => SE_s_entry(0), x_in => SE_x_in(0),
-            in_valid => SE_in_valid(0), ld => SE_ld(0), en => SE_en(0), rst_n => SE_rst_n(0),
-            s_out => SE_s_out(0), out_valid => SE_out_valid(0), r => SE_r
-        );
-
-    SE1 : entity work.serial_executor
-        generic map (
-            A => A, Dlog2 => clog2(D), BITS => BITS, p => p
-        )
-        port map (
-            clk => clk, s_entry => SE_s_entry(1), x_in => SE_x_in(1),
-            in_valid => SE_in_valid(1), ld => SE_ld(1), en => SE_en(1), rst_n => SE_rst_n(1),
-            s_out => SE_s_out(1), out_valid => SE_out_valid(1), r => open
+            clk => clk, s_entry => SE_s_entry, x_in => SE_x_in,
+            in_valid => SE_in_valid, ld => SE_ld, en => SE_en, rst_n => SE_rst_n,
+            s_out => SE_s_out, out_valid => SE_out_valid, r => SE_r,
+            tag_in => SE_tag_in, tag_out => SE_tag_out
         );
 
     process(all) 
@@ -206,19 +142,29 @@ begin
         q_ok <= '0';
         busy <= '0'; 
         load_ready <= '0';
+        next_state <= state;
+        addr_count_n <= addr_count_r;
+        rp_entry_n <= rp_entry_r;
 
         --BUFFER DEFAULTS--
-        Lbuf_we <= '0'; Lbuf_en <= '0'; Hbuf_we <= '0'; Hbuf_en <= '0';
-        Hbuf_demux_n <= Hbuf_demux_r;
-
+        Lbuf_we <= '0'; Lbuf_en <= '0'; 
+        Lbuf_raddr <= (others => '0');
+        Lbuf_waddr <= (others => '0');
+        Lbuf_raddr_valid <= '0';
+        Lbuf_tag_in <= (others => '0');
+        
         --SE DEFAULTS--
-        SE_rst_n <= (others => '0'); SE_en <= (others => '0'); SE_ld <= (others => '0'); SE_in_valid <= (others => '0');
+        SE_rst_n <= '0'; SE_en <= '0'; SE_ld <= '0'; SE_in_valid <= '0';
+        SE_x_in <= (others => '0');
+        SE_s_entry <= (others => '0');
+        SE_tag_in <= (others => '0');
         
         --MAP BUILDING DEFAULTS--
         h_n <= h_r; l_n <= l_r;
         offset_map_n <= offset_map_r;
         table_ok_n <= table_ok_r;
         q_ok_n <= q_ok_r;
+        build_en_n <= build_en_r;
 
         q_ok_v := (table_ok_n = '1') and (q_entry >= l_r) and (q_entry - l_r <= R);
         q_ok_n <= '1' when q_ok_v else '0';
@@ -231,160 +177,118 @@ begin
         q_ok <= q_ok_r;
         q_exit <= q_exit_r;
         b_n <= b_r; 
-        out_valid_n <= out_valid_r;
         out_data_n <= out_data_r; 
 
+        --DATA PATH--
+        l_n <= SE_s_out when (SE_tag_out(PHASE) = H_PHASE) else l_r; 
+        b_n <= SE_s_out when (SE_tag_out(PHASE) = L_PHASE) else b_r;
+
+        if SE_tag_out(PHASE) = L_PHASE then
+            table_lanes : for i in 0 to R-1 loop
+                offset_map_n(i) <= offset_map_r(i) - m when
+                    SE_r < offset_map_r(i) else offset_map_r(i); 
+            end loop;
+            SE_en <= '1' when SE_tag_out(LAST) = '0' else '0';
+            SE_rst_n <= '1';
+        elsif SE_tag_out(PHASE) = REPLAY_PHASE then
+            out_valid <= SE_out_valid;
+            out_data <= SE_s_out;
+            out_last <= SE_tag_out(LAST);
+            SE_en <= '1' when SE_tag_out(LAST) = '0' else '0';
+            SE_rst_n <= '1';
+        end if;
+
+        table_ok_n <= '1' when 
+            SE_tag_out(PHASE) = L_PHASE and SE_tag_out(LAST) = '1';
+        
+        if Lbuf_tag_out(PHASE) = REPLAY_PHASE then
+            SE_en <= '1';
+            SE_rst_n <= '1';
+            SE_in_valid <= Lbuf_rdata_valid;
+            SE_tag_in <= Lbuf_tag_out; 
+            SE_x_in <= Lbuf_rdata;
+            Lbuf_en <= '1' when Lbuf_tag_out(LAST) = '0' else '0';
+        end if;
+
         case state is
-            --Cmd pulse interpretter
             when IDLE =>
                 busy <= '0'; 
                 case cmd is
-                    when LOAD =>
-                        next_state <= LOAD;
-                        next_count <= 0;
+                    when BUILD =>
+                        next_state <= BUILD_CERT;
                         addr_count_n <= 0;
                         table_ok_n <= '0';
-                        rd_valid_sr_n <= (others => '0');
+                        l_n <= (others => '0');
                     when REPLAY =>
                         next_state <= REPLAY;
-                        next_count <= 0;
                         addr_count_n <= 0;
                         rp_entry_n <= rp_entry; 
-                        rd_valid_sr_n <= (others => '0');
-                    when BUILD =>
-                        --RESET THE SHARED BASE RANK TABLE--
-                        offset_map_n <= reset_map;
-                        table_ok_n <= '0';
-                        
-                        Hbuf_demux_n <= not Hbuf_demux_r;
-
-                        next_state <= BUILD_CERT;
-                        next_count <= 0;
-                        addr_count_n <= 0;
-                        rd_valid_sr_n <= (others => '0');
                     when others => null;
                 end case;
 
-            when LOAD =>
-                busy <= '1'; 
-                --Attach L_waddr TO count
-                Lbuf_waddr <= to_unsigned(addr_count_r, L_addr_width); 
-                Lbuf_we <= '1'; 
-                
-                --Attach H_waddr to count + H - L
-                if count + H - L >= 0 then
-                    Hbuf_waddr <= to_unsigned(addr_count_r + H - L, H_addr_width); 
-                end if;
-                --Begin transmitting samples from mem_scheduler
-                load_ready <= '1';
-
-                if count < H_start then
-                    next_count <= count + 1;
-                    addr_count_n <= addr_count_r + 1; 
-                    next_state <= LOAD;
-                elsif count < L then 
-                    next_count <= count + 1;
-                    addr_count_n <= addr_count_r + 1; 
-                    next_state <= LOAD;
-                    Hbuf_we <= '1'; 
-                elsif count = L then
-                    load_ready <= '0';
-                    Lbuf_we <= '0'; 
-                    Hbuf_we <= '0'; 
-                    next_state <= IDLE;
-                end if;
-
             when BUILD_CERT =>
                 busy <= '1'; 
-                SE_x_in(0) <= Hbuf_rdata;
-                SE_x_in(1) <= Hbuf_rdata;
-                Hbuf_raddr <= to_unsigned(addr_count_r, H_addr_width);
-                SE_rst_n <= (others => '1'); 
-
-                addr_count_n <= addr_count_r + 1 when addr_count_r < H - 1 else addr_count_r;  
-                rd_issue <= '1' when addr_count_r < H - 1 else '0';
-                rd_valid_sr_n <= rd_valid_sr_r(RD_LAT-2 downto 0) & rd_issue;
-                Hbuf_en <= '1';
-                SE_in_valid <= (others => rd_valid_sr_r(RD_LAT-1)); 
-                    
-                SE_s_entry(0) <= smin;
-                SE_s_entry(1) <= smax; 
-                SE_en <= (others => '1');
-                SE_ld <= (others => '1') when count = 0 else (others => '0');
-                next_count <= 1;
-                l_n <= SE_s_out(0) when SE_out_valid(0) = '1' else l_r;
-                h_n <= SE_s_out(1) when SE_out_valid(1) = '1' else h_r;
-
-                if (rd_issue = '0') and
-                        (SE_out_valid = (SE_out_valid'range => '0')) and
-                        (rd_valid_sr_r = (rd_valid_sr_r'range => '0')) then
+                load_ready <= '1';
+                SE_tag_in(PHASE) <= H_PHASE;
+                addr_count_n <= addr_count_r + 1 when addr_count_r < H - 1 else addr_count_r;
+                if addr_count_r = H - 1 then
                     next_state <= BUILD_TABLE;
                     addr_count_n <= 0;
-                    next_count <= 0;        
-                else
+                else 
                     next_state <= BUILD_CERT;
-                end if; 
+                end if;
 
+                SE_rst_n <= '1';
+                SE_en <= '1';
+                SE_in_valid <= '1'; 
+                SE_x_in <= wr;
+                
             when BUILD_TABLE =>
                 busy <= '1'; 
+                load_ready <= '1';
+                SE_en <= '1';
+                SE_in_valid <= '1'; 
+                SE_rst_n <= '1';
+                SE_x_in <= wr;
+                SE_tag_in(PHASE) <= L_PHASE;
 
-                --ISSUE READS TO L-BUFFER--
-                SE_x_in(0) <= Lbuf_rdata;
-                Lbuf_raddr <= to_unsigned(addr_count_r, L_addr_width);
-                SE_rst_n(0) <= '1'; 
-                addr_count_n <= addr_count_r + 1 when addr_count_r < L - 1 else addr_count_r;  
-                rd_issue <= '1' when addr_count_r < L - 1 else '0';
-
-                rd_valid_sr_n <= rd_valid_sr_r(RD_LAT-2 downto 0) & rd_issue;
+                addr_count_n <= addr_count_r + 1 when addr_count_r < L - 1 else addr_count_r;
                 Lbuf_en <= '1';
-                SE_in_valid(0) <= rd_valid_sr_r(RD_LAT-1); 
-                SE_en(0) <= '1';
-
-                if SE_out_valid(0) = '1' then
-                    table_lanes : for i in 0 to R-1 loop
-                        offset_map_n(i) <= offset_map_r(i) - m when
-                            SE_r < offset_map_r(i) else offset_map_r(i); 
-                    end loop;
-                    b_n <= SE_s_out(0);
-                end if;
+                Lbuf_we <= '1';
+                Lbuf_waddr <= to_unsigned(addr_count_r, L_addr_width); 
                 
-                if (rd_issue = '0') and
-                        (SE_out_valid = (SE_out_valid'range => '0')) and
-                        (rd_valid_sr_r = (rd_valid_sr_r'range => '0')) then
-                    next_state <= IDLE;
-                    table_ok_n <= '1';
+                if addr_count_r = L - 1 then
+                    SE_tag_in(LAST) <= '1';
                     addr_count_n <= 0;
-                    next_count <= 0;        
-                else
+                    next_state <= IDLE;
+                else 
                     next_state <= BUILD_TABLE;
-                end if; 
+                    SE_tag_in(LAST) <= '0';
+                end if;
+
             when REPLAY =>
                 busy <= '1'; 
 
-                SE_x_in(0) <= Lbuf_rdata;
-                Lbuf_raddr <= to_unsigned(addr_count_r, L_addr_width);
-                SE_rst_n(0) <= '1'; 
-                addr_count_n <= addr_count_r + 1 when addr_count_r < L - 1 else addr_count_r;  
-                rd_issue <= '1' when addr_count_r < L - 1 else '0';
-
-                rd_valid_sr_n <= rd_valid_sr_r(RD_LAT-2 downto 0) & rd_issue;
                 Lbuf_en <= '1';
-                SE_in_valid(0) <= rd_valid_sr_r(RD_LAT-1); 
+                Lbuf_raddr <= to_unsigned(addr_count_r, L_addr_width);
+                Lbuf_raddr_valid <= '1';
                 
-                SE_en(0) <= '1';
-                SE_rst_n(0) <= '1';
-                SE_s_entry(0) <= rp_entry_r;
-                next_count <= 1; 
-                SE_ld(0) <= '1' when count = 0 else '0';
-                out_valid_n <= SE_out_valid(0);
-                out_data_n <= SE_s_out(0);
-                if (rd_issue = '0') and
-                        (SE_out_valid = (SE_out_valid'range => '0')) and
-                        (rd_valid_sr_r = (rd_valid_sr_r'range => '0')) then
+                addr_count_n <= addr_count_r + 1 when addr_count_r < L - 1 else addr_count_r;  
+                Lbuf_tag_in(PHASE) <= REPLAY_PHASE;
+                if addr_count_r = L - 1 then
                     next_state <= IDLE;
-                    out_last <= '1';
+                    Lbuf_tag_in(LAST) <= '1';
+                else 
+                    next_state <= REPLAY;
+                    Lbuf_tag_in(LAST) <= '0';
                 end if;
-                    
+
+                SE_rst_n <= '1';
+                if addr_count_r = 0 then
+                    SE_s_entry <= rp_entry_r; 
+                    SE_ld <= '1';
+                    SE_en <= '1';
+                end if;                    
             when others => next_state <= IDLE; 
         end case;
     end process;
@@ -395,9 +299,7 @@ begin
                 --Reset logic
             else
                 state <= next_state;
-                count <= next_count;
                 addr_count_r <= addr_count_n;
-                Hbuf_demux_r <= Hbuf_demux_n;
                 rd_valid_sr_r <= rd_valid_sr_n;
                 offset_map_r <= offset_map_n;
                 table_ok_r <= table_ok_n;
@@ -409,7 +311,6 @@ begin
                 b_r <= b_n;
                 rp_entry_r <= rp_entry_n;
                 out_data_r <= out_data_n;
-                out_valid_r <= out_valid_n;
             end if;
         end if; 
     end process;

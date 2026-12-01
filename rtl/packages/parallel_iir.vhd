@@ -12,6 +12,12 @@ package Parallel_IIR is
         REPLAY_START, REPLAY_WAIT,
         DONE_WAIT
     );
+    subtype PHASE is natural range 1 downto 0;
+    constant LAST : integer := 2;
+    constant H_PHASE : std_logic_vector(1 downto 0) := "01";
+    constant L_PHASE : std_logic_vector(1 downto 0) := "10";
+    constant REPLAY_PHASE : std_logic_vector(1 downto 0) := "11";
+    subtype SE_tag is std_logic_vector(2 downto 0); 
     function clog2(n : positive) return natural;
     type data_vec_t is array (natural range <>) of unsigned;
 
