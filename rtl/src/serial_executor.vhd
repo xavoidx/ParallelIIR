@@ -56,6 +56,7 @@ begin
                             tag_out <= tag_d;
                         else
                             out_valid <= '0';
+                            tag_out <= (others => '0');
                         end if;
                     end if;
                 else

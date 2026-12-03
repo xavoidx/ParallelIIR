@@ -18,6 +18,7 @@ entity block_worker is
         
         --Memory scheduler
         load_ready : out std_logic;
+        wr_valid : in std_logic; 
         wr : in unsigned(BITS-1 downto 0);
 
         --MAP LOOKUP: For chaining together entry and exit states
@@ -68,6 +69,7 @@ architecture rtl of block_worker is
     type offset_map_t is array (0 to R-1) of unsigned(u_width-1 downto 0);
     signal offset_map_n, offset_map_r : offset_map_t := (others => (others => '0'));
     signal b_n, b_r : data_t := (others => '0');
+    signal sent_n, sent_r : std_logic := '0';
 
     --TABLE READ SIGNALS--
     signal q_exit_n, q_exit_r : data_t := (others => '0'); 
@@ -136,6 +138,7 @@ begin
         next_state <= state;
         addr_count_n <= addr_count_r;
         rp_entry_n <= rp_entry_r;
+        sent_n <= sent_r;
 
         --BUFFER DEFAULTS--
         Lbuf_we <= '0'; Lbuf_en <= '0'; 
@@ -207,7 +210,9 @@ begin
                         next_state <= BUILD_CERT;
                         addr_count_n <= 0;
                         table_ok_n <= '0';
+                        sent_n <= '0';
                         l_n <= (others => '0');
+                        offset_map_n <= RESET_MAP;
                     when REPLAY =>
                         next_state <= REPLAY;
                         addr_count_n <= 0;
@@ -218,8 +223,9 @@ begin
             when BUILD_CERT =>
                 load_ready <= '1';
                 SE_tag_in(PHASE) <= H_PHASE;
-                addr_count_n <= addr_count_r + 1 when addr_count_r < H - 1 else addr_count_r;
-                if addr_count_r = H - 1 then
+                addr_count_n <= addr_count_r + 1 when (addr_count_r < H - 1) 
+                    and (wr_valid = '1') else addr_count_r;
+                if addr_count_r = H - 1 and (wr_valid = '1') then
                     next_state <= BUILD_TABLE;
                     addr_count_n <= 0;
                 else 
@@ -228,29 +234,30 @@ begin
 
                 SE_rst_n <= '1';
                 SE_en <= '1';
-                SE_in_valid <= '1'; 
+                SE_in_valid <= wr_valid; 
                 SE_x_in <= wr;
                 
             when BUILD_TABLE =>
-                load_ready <= '1';
+                load_ready <= not sent_r;
                 SE_en <= '1';
-                SE_in_valid <= '1'; 
+                SE_in_valid <= wr_valid; 
                 SE_rst_n <= '1';
                 SE_x_in <= wr;
                 SE_tag_in(PHASE) <= L_PHASE;
 
-                addr_count_n <= addr_count_r + 1 when addr_count_r < L - 1 else addr_count_r;
+                addr_count_n <= addr_count_r + 1 when (addr_count_r < L - 1)
+                    and (wr_valid = '1') else addr_count_r;
                 Lbuf_en <= '1';
-                Lbuf_we <= '1';
-                Lbuf_waddr <= to_unsigned(addr_count_r, L_addr_width); 
-                
-                if addr_count_r = L - 1 then
+                Lbuf_we <= wr_valid;
+                Lbuf_waddr <= to_unsigned(addr_count_r, L_addr_width);
+
+                if addr_count_r = L - 1 and wr_valid = '1' then
                     SE_tag_in(LAST) <= '1';
+                    sent_n <= '1';
+                end if;
+                if SE_tag_out(PHASE) = L_PHASE and SE_tag_out(LAST) = '1' then
                     addr_count_n <= 0;
                     next_state <= IDLE;
-                else 
-                    next_state <= BUILD_TABLE;
-                    SE_tag_in(LAST) <= '0';
                 end if;
 
             when REPLAY =>
@@ -293,6 +300,7 @@ begin
                 q_ok_r <= q_ok_n;
                 b_r <= b_n;
                 rp_entry_r <= rp_entry_n;
+                sent_r <= sent_n;
                 out_data_r <= out_data_n;
             end if;
         end if; 

@@ -10,7 +10,7 @@ entity block_controller is
         P : positive
     );
     port (
-        clk, rst_n, en, start : in std_logic;
+        clk, rst_n, en : in std_logic;
         cmd : out cmd_t;
         busy : out std_logic;
 
@@ -52,7 +52,7 @@ begin
         case state_r is
             when IDLE =>
                 state_n <= BUILD_START when
-                    none_busy = '1' and start = '1'
+                    none_busy = '1'
                 else IDLE;
             when BUILD_START =>
                 state_n <= BUILD_WAIT when
