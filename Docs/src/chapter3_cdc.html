@@ -1,0 +1,694 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapter 3 · Living With More Than One Clock</title>
+<link rel="stylesheet" href="chapter.css">
+</head>
+<body>
+
+<div class="title-rule"></div>
+<h1>Chapter 3 · Living With More Than One Clock</h1>
+<div class="subtitle">Clock domains and the crossings between them: related and unrelated clocks, metastability and MTBF, synchronizers, handshakes, Gray codes, the asynchronous FIFO, and resets</div>
+
+<div class="toc">
+<div><b>3.1</b> Why a design has more than one clock</div>
+<div><b>3.2</b> Related clocks: when timing analysis still works</div>
+<div><b>3.3</b> Unrelated clocks: the violation you cannot prevent</div>
+<div><b>3.4</b> Metastability, quantified</div>
+<div><b>3.5</b> The two-flop synchronizer</div>
+<div><b>3.6</b> What a synchronizer does not fix</div>
+<div><b>3.7</b> Moving events: levels, pulses, handshakes</div>
+<div><b>3.8</b> Moving data: hold-and-qualify, and Gray codes</div>
+<div><b>3.9</b> The asynchronous FIFO</div>
+<div><b>3.10</b> Resets are crossings too</div>
+<div><b>3.11</b> Clocks made in logic</div>
+<div><b>3.12</b> Constraining and verifying crossings</div>
+<div><b>3.13</b> Summary · Interview questions · Answers</div>
+</div>
+
+<p>The previous chapter ended at a wall. Static timing analysis guarantees that every flip-flop's setup and hold contract is honoured, but only when launch and capture edges have a fixed relationship. When two parts of a design run on clocks from independent oscillators, that relationship does not exist. Sooner or later a data edge lands inside a capture flop's forbidden window, and nothing about the constraints or the logic can stop it.</p>
+
+<p>This chapter is about designing on the far side of that wall. The road has three stages. First, we sort clock pairs into those that timing analysis can still handle and those it cannot, and we look closely at what happens physically when a flop's contract is broken. That gives us a formula for how often it causes a failure, and the formula tells us how to make failures astronomically rare. Second, we build the basic tool, the synchronizer, and find out that it solves only half the problem: it makes one bit safe, but not a group of bits, and not a short pulse. Third, we build the protocols that carry events and multi-bit data across safely, ending with the asynchronous FIFO, the workhorse of every multi-clock design. A short section on resets and on clocks made in logic closes the loop with the previous chapter.</p>
+
+<p>The ideas here are some of the most frequently tested in digital design interviews, for a good reason. Crossing bugs pass simulation, pass timing analysis, and then fail in the field once a week. Each idea is tried on a small worked example. Read with a pencil.</p>
+
+<table>
+<caption>Table 3.1. Notation. Times in nanoseconds unless stated.</caption>
+<tr><th>Symbol</th><th>Meaning</th></tr>
+<tr><td><var>f</var><sub>c</sub>, <var>T</var><sub>c</sub></td><td>Frequency and period of the <em>capturing</em> (destination) clock.</td></tr>
+<tr><td><var>f</var><sub>d</sub></td><td>Rate at which the crossing signal changes (transitions per second).</td></tr>
+<tr><td><var>τ</var></td><td>Resolution time constant of a flip-flop: how fast a metastable state decays.</td></tr>
+<tr><td><var>T</var><sub>0</sub></td><td>Metastability window: the effective width around the clock edge in which a data change can cause metastability.</td></tr>
+<tr><td><var>t</var><sub>r</sub></td><td>Resolution time: how long a possibly metastable flop has to settle before its output is used.</td></tr>
+<tr><td>MTBF</td><td>Mean time between failures.</td></tr>
+<tr><td>src, dst</td><td>Source and destination clock domains of a crossing.</td></tr>
+<tr><td><var>t</var><sub>su</sub>, <var>t</var><sub>h</sub>, <var>t</var><sub>cq</sub></td><td>Setup, hold and clock-to-Q of a flop, as in Chapter 2.</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 class="newpage">3.1 Why a design has more than one clock</h2>
+
+<p>A <em>clock domain</em> is the set of all flip-flops driven by one clock (or by clocks that the timing tool knows are rigidly related to it). Within a domain, Chapter 2 applies in full. A <em>clock-domain crossing</em> (CDC) is any path that starts at a flop in one domain and ends at a flop in another.</p>
+
+<p>It would be simpler to have one clock everywhere. Real systems rarely can:</p>
+<ul>
+<li><b>Interfaces dictate their own clocks.</b> An ADC delivers samples on its own bit clock; Ethernet recovers a clock from the incoming line; DDR memory, USB and PCIe each run at frequencies fixed by their standards. The logic that talks to each interface must run on that interface's clock.</li>
+<li><b>Different jobs want different speeds.</b> A signal-processing datapath might need 300 MHz while a control processor and its registers are happy at 50 MHz. Running everything at 300 MHz wastes power and makes the slow logic needlessly hard to close.</li>
+<li><b>Power.</b> Clocks are a large share of dynamic power. Separate domains can be slowed or stopped independently.</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 640 150" width="600">
+  <defs><marker id="b1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#333"/></marker></defs>
+  <rect x="20" y="20" width="250" height="110" rx="6" fill="#e8eefb" stroke="#2f6fd6"/>
+  <text x="145" y="42" text-anchor="middle" font-size="12">domain A · clk_a (ADC, 61.44 MHz)</text>
+  <rect x="370" y="20" width="250" height="110" rx="6" fill="#eef6ef" stroke="#4f9a5b"/>
+  <text x="495" y="42" text-anchor="middle" font-size="12">domain B · clk_b (DSP, 200 MHz)</text>
+  <rect x="60" y="65" width="60" height="40" fill="#fff" stroke="#2f6fd6"/><text x="90" y="90" text-anchor="middle" font-size="11">logic</text>
+  <rect x="180" y="65" width="40" height="40" fill="#fff" stroke="#2f6fd6"/><text x="200" y="90" text-anchor="middle" font-size="11">FF</text>
+  <rect x="420" y="65" width="40" height="40" fill="#fff" stroke="#4f9a5b"/><text x="440" y="90" text-anchor="middle" font-size="11">FF</text>
+  <rect x="510" y="65" width="60" height="40" fill="#fff" stroke="#4f9a5b"/><text x="540" y="90" text-anchor="middle" font-size="11">logic</text>
+  <line x1="120" y1="85" x2="178" y2="85" stroke="#333" marker-end="url(#b1)"/>
+  <line x1="220" y1="85" x2="418" y2="85" stroke="#c0392b" stroke-width="2" marker-end="url(#b1)"/>
+  <line x1="460" y1="85" x2="508" y2="85" stroke="#333" marker-end="url(#b1)"/>
+  <text x="320" y="78" text-anchor="middle" font-size="11" fill="#c0392b">crossing</text>
+  <text x="320" y="110" text-anchor="middle" font-size="10" fill="#c0392b">no fixed edge relationship</text>
+</svg>
+<figcaption><b>Figure 3.1.</b> Two clock domains and one crossing. Each domain on its own is an ordinary synchronous design. The red path is the only place where Chapter 2's guarantees can fail.</figcaption>
+</figure>
+
+<p>The central question for any crossing is: <em>do the two clocks have a known, fixed phase relationship?</em> The answer divides the rest of the chapter.</p>
+
+<table>
+<caption>Table 3.2. A taxonomy of clock pairs, from easiest to hardest.</caption>
+<tr><th>Relationship</th><th>Example</th><th>Handled by</th></tr>
+<tr><td>Synchronous (same clock)</td><td>One clock everywhere</td><td>STA alone</td></tr>
+<tr><td>Related, rational ratio</td><td>100 and 150 MHz from one PLL</td><td>STA, with care (Section 3.2)</td></tr>
+<tr><td>Mesochronous</td><td>Same frequency, unknown fixed phase</td><td>Synchronizers or phase alignment</td></tr>
+<tr><td>Plesiochronous</td><td>Two "100 MHz" crystals, 50 ppm apart</td><td>Synchronizers, FIFOs, rate matching</td></tr>
+<tr><td>Asynchronous</td><td>Independent sources, any frequencies</td><td>Synchronizers, handshakes, FIFOs</td></tr>
+</table>
+
+<p>Two clocks with the same nominal frequency from different crystals are <em>not</em> synchronous. They drift past each other, and every phase relationship eventually occurs. For design purposes they are as unrelated as 33 MHz and 200 MHz.</p>
+
+<!-- ============================================================ -->
+<h2>3.2 Related clocks: when timing analysis still works</h2>
+
+<p>When two clocks come from the same source, for example two outputs of one PLL, their edges repeat in a fixed pattern. Timing analysis can still do its job, provided it knows the relationship (the tool learns it automatically from the PLL settings). It lines up the two edge trains, and for each launch edge it finds the <em>nearest following</em> capture edge for the setup check.</p>
+
+<figure>
+<svg viewBox="0 0 640 150" width="610">
+  <defs><marker id="b2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#c0392b"/></marker></defs>
+  <g font-size="11">
+  <text x="5" y="38">100 MHz</text>
+  <path d="M70,45 L80,45 L80,20 L205,20 L205,45 L330,45 L330,20 L455,20 L455,45 L580,45 L580,20 L620,20" fill="none" stroke="#2f6fd6" stroke-width="1.5"/>
+  <text x="5" y="98">150 MHz</text>
+  <path d="M70,105 L80,105 L80,80 L163,80 L163,105 L247,105 L247,80 L330,80 L330,105 L413,105 L413,80 L497,80 L497,105 L580,105 L580,80 L620,80" fill="none" stroke="#4f9a5b" stroke-width="1.5"/>
+  <text x="80" y="140" text-anchor="middle">0</text><text x="247" y="140" text-anchor="middle">6.67</text><text x="330" y="140" text-anchor="middle">10</text><text x="413" y="140" text-anchor="middle">13.33</text><text x="580" y="140" text-anchor="middle">20</text>
+  <path d="M84,55 Q165,62 245,76" fill="none" stroke="#c0392b" marker-end="url(#b2)"/>
+  <text x="120" y="73" text-anchor="middle" fill="#c0392b">6.67</text>
+  <path d="M334,55 Q372,62 410,76" fill="none" stroke="#c0392b" stroke-width="2" marker-end="url(#b2)"/>
+  <text x="346" y="74" text-anchor="middle" fill="#c0392b">3.33</text>
+  </g>
+</svg>
+<figcaption><b>Figure 3.2.</b> Rising edges of 100 MHz and 150 MHz clocks from one PLL. The pattern repeats every 20 ns. A value launched at 10 ns by the 100 MHz domain must be captured at 13.33 ns: the tightest setup requirement is 3.33 ns, shorter than either clock period.</figcaption>
+</figure>
+
+<div class="box example">
+<p><span class="lead">Example 3.1 — The hidden short cycle.</span> A 100 MHz domain (<var>T</var> = 10) sends data to a 150 MHz domain (<var>T</var> = 6.67), both from one PLL and aligned at <var>t</var> = 0. The pattern repeats every lcm(10, 6.67) = 20 ns. The launch edges in that window are at 0 and 10. The capture edges are at 0, 6.67, 13.33 and 20.</p>
+<p>For launch at 0, the next capture edge is 6.67: requirement 6.67 ns. For launch at 10, the next capture edge is 13.33: requirement <b>3.33 ns</b>. The tool uses the worse one. So this crossing must close at an effective 300 MHz, even though neither clock runs faster than 150 MHz.</p>
+<p>If that is too tight, there are two honest choices. If the design guarantees data is only launched on the 0 ns edge (for example, by a clock enable that fires every second 100 MHz cycle), a multicycle constraint can describe that. Otherwise, treat the crossing as if the clocks were unrelated and use the techniques of the rest of this chapter.</p>
+</div>
+
+<p>Two lessons follow. First, related crossings are timed, and they can be surprisingly tight. A ratio like 4:5 produces a smallest edge spacing of one fifth of the slow period. Second, the tool must <em>know</em> the clocks are related. Two clocks that enter the FPGA on separate pins are assumed by most tools to be related with zero phase, because they have no other information. If they come from separate oscillators, that assumption is false, the report is meaningless, and you must say so explicitly (Section 3.12).</p>
+
+<!-- ============================================================ -->
+<h2>3.3 Unrelated clocks: the violation you cannot prevent</h2>
+
+<p>Now let the two clocks be truly independent. A source flop changes its output at times set by <code>clk_a</code>; a destination flop samples at times set by <code>clk_b</code>. Over a long run, the phase between them takes every value. Some fraction of data changes will land inside the destination flop's window [−<var>t</var><sub>su</sub>, +<var>t</var><sub>h</sub>] around its edge.</p>
+
+<p>There is no constraint that fixes this. There is no amount of logic optimization that fixes it. It is not a timing failure in the sense of Chapter 2, because there is no correct required time to compare against: whatever we do, some edge somewhere violates the contract. The only question that remains is what happens next, and how to make sure it does no harm. To answer it we have to look inside the flop.</p>
+
+<!-- ============================================================ -->
+<h2>3.4 Metastability, quantified</h2>
+
+<h3>3.4.1 The hilltop</h3>
+<p>At the heart of a flip-flop's master latch is a pair of cross-coupled inverters. This loop has two stable states, (0,1) and (1,0), and one unstable equilibrium in between, where both nodes sit near half the supply voltage. Picture a ball on a hill with a valley on each side. The flop's job at the clock edge is to let the ball roll into the valley that matches <var>D</var>.</p>
+
+<p>If <var>D</var> changed well before the edge, the ball starts well down one slope and rolls quickly to the bottom. If <var>D</var> changed just at the edge, the ball starts very near the top. Near the top, the slope is gentle and the ball moves slowly. Linearize the loop around the midpoint: the voltage difference <var>v</var> between the two nodes is amplified by the loop gain, so it obeys d<var>v</var>/d<var>t</var> = <var>v</var>/<var>τ</var>, where <var>τ</var> is set by the inverters' transconductance and node capacitance. The solution is exponential growth:</p>
+
+<div class="eq"><span class="body"><var>v</var>(<var>t</var>) = <var>v</var><sub>0</sub> · e<sup><var>t</var>/<var>τ</var></sup>.</span><span class="num">(3.1)</span></div>
+
+<p>The output has "decided" once <var>v</var> reaches a full logic swing <var>V</var>. That takes <var>t</var> = <var>τ</var> ln(<var>V</var>/<var>v</var><sub>0</sub>). The closer the data change was to the edge, the smaller the initial imbalance <var>v</var><sub>0</sub>, and the longer the decision takes. As <var>v</var><sub>0</sub> → 0, the time grows without bound. That is metastability.</p>
+
+<figure>
+<svg viewBox="0 0 640 210" width="600">
+  <defs><marker id="b3" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#555"/></marker></defs>
+  <g font-size="11">
+  <line x1="60" y1="190" x2="620" y2="190" stroke="#555" marker-end="url(#b3)"/>
+  <line x1="60" y1="190" x2="60" y2="10" stroke="#555" marker-end="url(#b3)"/>
+  <text x="615" y="205" text-anchor="end">time after clock edge</text>
+  <text x="50" y="24" text-anchor="end">V<tspan font-size="8">DD</tspan></text>
+  <text x="50" y="104" text-anchor="end">V/2</text>
+  <text x="50" y="190" text-anchor="end">0</text>
+  <line x1="60" y1="100" x2="620" y2="100" stroke="#bbb" stroke-dasharray="4,4"/>
+  <path d="M80,100 C110,96 120,40 140,25 L620,25" fill="none" stroke="#2f6fd6" stroke-width="1.5"/>
+  <path d="M80,100 C130,97 150,170 170,178 L620,178" fill="none" stroke="#2f6fd6" stroke-width="1.5"/>
+  <path d="M80,100 C190,99 220,60 250,25 L620,25" fill="none" stroke="#4f9a5b" stroke-width="1.5"/>
+  <path d="M80,100 C260,101 310,150 335,178 L620,178" fill="none" stroke="#4f9a5b" stroke-width="1.5"/>
+  <path d="M80,100 C400,100 450,70 480,25 L620,25" fill="none" stroke="#c0392b" stroke-width="1.5"/>
+  <path d="M80,100 C540,100.5 560,130 600,170" fill="none" stroke="#c0392b" stroke-width="1.5"/>
+  <line x1="380" y1="15" x2="380" y2="190" stroke="#c9822f" stroke-dasharray="3,3"/>
+  <text x="384" y="200" fill="#c9822f">next flop samples here</text>
+  <text x="262" y="48" fill="#2f6fd6">data changed early</text>
+  <text x="390" y="162" fill="#c0392b">changed very close to the edge:</text>
+  <text x="390" y="176" fill="#c0392b">still undecided when sampled</text>
+  </g>
+</svg>
+<figcaption><b>Figure 3.3.</b> Resolution of a flip-flop after its clock edge, for data changes increasingly close to the edge (blue, green, red). Each trajectory leaves the midpoint exponentially with the same time constant <var>τ</var>, but starts with a smaller imbalance. A trajectory still near the midpoint when the next stage samples it causes a failure.</figcaption>
+</figure>
+
+<div class="box warn">
+<p><span class="lead">Metastability is not "a wrong bit".</span> If the flop eventually settles to the wrong value, that is harmless: the data changed right at the edge, so either value is a legitimate sample. The danger is the time <em>before</em> it settles. An output near <var>V</var>/2 may be read as 1 by one gate and 0 by another. If that output fans out to several flops, they can disagree, and the design enters a state that its logic says is impossible.</p>
+</div>
+
+<h3>3.4.2 How often does it fail?</h3>
+<p>We cannot stop a flop going metastable. We can calculate how often it is <em>still</em> metastable when something reads it. Two ingredients:</p>
+<ol>
+<li><b>How often it enters metastability.</b> Each data transition has some chance of landing within an effective window <var>T</var><sub>0</sub> around a capture edge. The capture edges come every 1/<var>f</var><sub>c</sub>, so a transition lands in a window with probability <var>T</var><sub>0</sub><var>f</var><sub>c</sub>. With <var>f</var><sub>d</sub> transitions per second, the rate of entering metastability is <var>T</var><sub>0</sub><var>f</var><sub>c</sub><var>f</var><sub>d</sub>.</li>
+<li><b>How often it is still unresolved after time <var>t</var><sub>r</sub>.</b> From (3.1), staying unresolved for <var>t</var><sub>r</sub> needs an initial imbalance smaller than <var>V</var>e<sup>−<var>t</var><sub>r</sub>/<var>τ</var></sup>. Since the starting imbalance is proportional to how close the data change was to the edge, this fraction of the entries survives: e<sup>−<var>t</var><sub>r</sub>/<var>τ</var></sup>.</li>
+</ol>
+<p>Multiply the two rates to get the failure rate, and invert it:</p>
+
+<div class="eq"><span class="body">MTBF = e<sup><var>t</var><sub>r</sub>/<var>τ</var></sup> / ( <var>T</var><sub>0</sub> · <var>f</var><sub>c</sub> · <var>f</var><sub>d</sub> ).</span><span class="num">(3.2)</span></div>
+
+<p>Equation (3.2) is the most important formula in this chapter, and its shape is the whole story. The denominator grows only <em>linearly</em> with the clock and data rates. The numerator grows <em>exponentially</em> with the resolution time. Doubling the clock frequency halves the MTBF. Adding a few <var>τ</var> of resolution time multiplies it by e<sup>a few</sup>. Since <var>τ</var> for a modern flop is tens of picoseconds, every extra nanosecond of resolution time is worth a factor of thousands or more. Vendors publish <var>τ</var> and <var>T</var><sub>0</sub> for their parts, and FPGA tools can report the MTBF of each synchronizer.</p>
+
+<div class="box example">
+<p><span class="lead">Example 3.2 — One flop versus two.</span> Take illustrative values <var>τ</var> = 0.1 ns and <var>T</var><sub>0</sub> = 50 ps. The destination clock is 200 MHz (<var>T</var><sub>c</sub> = 5 ns) and the signal toggles at 20 MHz. The denominator is 50×10<sup>−12</sup> · 200×10<sup>6</sup> · 20×10<sup>6</sup> = 2×10<sup>5</sup> per second.</p>
+<p><em>One flop, output used directly by logic.</em> The flop's output feeds 3.5 ns of logic before the next register, so only about <var>t</var><sub>r</sub> = 1 ns is left for resolution. MTBF = e<sup>10</sup>/2×10<sup>5</sup> = 22 026/2×10<sup>5</sup> ≈ <b>0.11 seconds</b>. The design fails about nine times a second.</p>
+<p><em>Two flops in series, nothing between them.</em> The first flop gets a whole period to resolve, less the second flop's <var>t</var><sub>cq</sub> + <var>t</var><sub>su</sub> = 0.5: <var>t</var><sub>r</sub> = 4.5 ns. MTBF = e<sup>45</sup>/2×10<sup>5</sup> ≈ 3.5×10<sup>19</sup>/2×10<sup>5</sup> ≈ 1.7×10<sup>14</sup> s, about <b>5.5 million years</b>.</p>
+<p>The same flop, the same clocks. All that changed is how long we waited before looking.</p>
+</div>
+
+<div class="box note">
+<p><span class="lead">Five million years is not always enough.</span> MTBF is per synchronizer, per device. A chip with 1 000 crossings, shipped in a product with a million units, has 10<sup>9</sup> synchronizers running at once. Its fleet MTBF from Example 3.2 is 1.7×10<sup>14</sup>/10<sup>9</sup> ≈ 1.7×10<sup>5</sup> s: somewhere in the field, a failure about every <b>two days</b>. That is why high-volume, high-frequency and safety-critical designs use three flops: another 4.5 ns of resolution multiplies the MTBF by about e<sup>45</sup> ≈ 10<sup>19</sup>.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2>3.5 The two-flop synchronizer</h2>
+
+<h3>3.5.1 The circuit</h3>
+<p>Example 3.2 contains the design. Give the possibly metastable flop a full clock period with nothing to do except resolve, and only then let logic see the result. That is the <em>two-flop synchronizer</em> (Figure 3.4).</p>
+
+<figure>
+<svg viewBox="0 0 640 140" width="590">
+  <defs><marker id="b4" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#333"/></marker></defs>
+  <g font-size="11">
+  <rect x="30" y="35" width="50" height="60" fill="#e8eefb" stroke="#2f6fd6"/><text x="55" y="70" text-anchor="middle">src FF</text>
+  <text x="55" y="115" text-anchor="middle" fill="#2f6fd6">clk_a</text>
+  <rect x="230" y="35" width="50" height="60" fill="#eef6ef" stroke="#4f9a5b"/><text x="255" y="70" text-anchor="middle">meta</text>
+  <rect x="340" y="35" width="50" height="60" fill="#eef6ef" stroke="#4f9a5b"/><text x="365" y="70" text-anchor="middle">sync</text>
+  <rect x="460" y="40" width="120" height="50" fill="#f3f4f7" stroke="#8a8fa0"/><text x="520" y="69" text-anchor="middle">dst logic</text>
+  <line x1="80" y1="65" x2="228" y2="65" stroke="#c0392b" stroke-width="2" marker-end="url(#b4)"/>
+  <line x1="280" y1="65" x2="338" y2="65" stroke="#333" marker-end="url(#b4)"/>
+  <line x1="390" y1="65" x2="458" y2="65" stroke="#333" marker-end="url(#b4)"/>
+  <text x="155" y="58" text-anchor="middle" fill="#c0392b">asynchronous</text>
+  <text x="310" y="58" text-anchor="middle">resolves</text>
+  <line x1="200" y1="125" x2="400" y2="125" stroke="#4f9a5b"/><text x="300" y="138" text-anchor="middle" fill="#4f9a5b">clk_b, placed close together</text>
+  <line x1="255" y1="125" x2="255" y2="95" stroke="#4f9a5b"/><line x1="365" y1="125" x2="365" y2="95" stroke="#4f9a5b"/>
+  <text x="310" y="22" text-anchor="middle" fill="#555">no logic, no fanout between the two flops</text>
+  </g>
+</svg>
+<figcaption><b>Figure 3.4.</b> The two-flop synchronizer. The first flop (<code>meta</code>) may go metastable; it gets a full <code>clk_b</code> period to resolve before the second flop (<code>sync</code>) samples it. Only <code>sync</code> is visible to the rest of the destination domain.</figcaption>
+</figure>
+
+<pre><code><span class="kw">library</span> ieee; <span class="kw">use</span> ieee.std_logic_1164.<span class="kw">all</span>;
+
+<span class="kw">entity</span> sync_bit <span class="kw">is</span>
+    <span class="kw">generic</span> (STAGES : positive := 2);
+    <span class="kw">port</span> (
+        clk   : <span class="kw">in</span>  std_logic;     <span class="cm">-- destination clock</span>
+        d     : <span class="kw">in</span>  std_logic;     <span class="cm">-- asynchronous input; must come straight from a register</span>
+        q     : <span class="kw">out</span> std_logic
+    );
+<span class="kw">end entity</span>;
+
+<span class="kw">architecture</span> rtl <span class="kw">of</span> sync_bit <span class="kw">is</span>
+    <span class="kw">signal</span> chain : std_logic_vector(STAGES-1 <span class="kw">downto</span> 0) := (<span class="kw">others</span> => '0');
+    <span class="cm">-- Tell synthesis and placement this is a synchronizer:</span>
+    <span class="cm">-- keep the flops, do not merge or retime them, place them next to each other.</span>
+    <span class="kw">attribute</span> ASYNC_REG : string;
+    <span class="kw">attribute</span> ASYNC_REG <span class="kw">of</span> chain : <span class="kw">signal is</span> "TRUE";
+<span class="kw">begin</span>
+    <span class="kw">process</span>(clk) <span class="kw">begin</span>
+        <span class="kw">if</span> rising_edge(clk) <span class="kw">then</span>
+            chain <= chain(STAGES-2 <span class="kw">downto</span> 0) & d;
+        <span class="kw">end if</span>;
+    <span class="kw">end process</span>;
+    q <= chain(STAGES-1);
+<span class="kw">end architecture</span>;</code></pre>
+<p class="listing-cap"><b>Listing 3.1.</b> A single-bit synchronizer. <code>ASYNC_REG</code> is Xilinx's name for the attribute; Intel uses a synchronizer-identification setting in its constraints, and other vendors have equivalents. Without it, a tool may pack the flops far apart or retime logic between them.</p>
+
+<h3>3.5.2 The rules</h3>
+<p>The synchronizer works only if its assumptions hold, and each one has been broken in a real product.</p>
+<ol>
+<li><b>The input must come straight from a flop in the source domain.</b> If combinational logic drives the crossing, its output can glitch while it settles. A glitch is a data transition, and a destination edge can catch it. The design then sees a pulse that never existed in the source domain. Register first, then cross.</li>
+<li><b>Nothing between the two flops.</b> No logic and no fanout. Any delay there eats resolution time, which costs MTBF exponentially. Any fanout from the first flop lets other logic see the unresolved value.</li>
+<li><b>The flops must be placed close together.</b> Routing delay between them also eats resolution time. The attribute in Listing 3.1 takes care of this.</li>
+<li><b>Use the output in one place.</b> Synchronize a signal once and distribute the synchronized version. Synchronizing it twice, in two different places, is a different and subtle bug (Section 3.6.2).</li>
+</ol>
+
+<p>The price is <em>latency</em>: two to three destination cycles from the source change to the synchronized output, and an uncertainty of one cycle in exactly when, since the first flop may resolve to the old value and catch the new one an edge later. A synchronizer delivers the right value at a slightly uncertain time. Every protocol in the rest of this chapter is built to tolerate that uncertainty.</p>
+
+<!-- ============================================================ -->
+<h2>3.6 What a synchronizer does not fix</h2>
+
+<h3>3.6.1 Buses</h3>
+<p>Suppose a 4-bit counter in the source domain must be read in the destination domain. Why not put a synchronizer on each bit? Because the bits do not arrive together. Each has its own routing delay, and each synchronizer independently resolves to old or new when a capture edge lands near a change. When the counter steps from 0111 to 1000, all four bits change. A destination edge arriving during that change can take any mixture of old and new bits.</p>
+
+<figure>
+<svg viewBox="0 0 640 175" width="590">
+  <g font-size="11">
+  <text x="10" y="32">bit 3</text><path d="M60,38 L230,38 L238,18 L600,18 M60,18 L230,18 L238,38 L600,38" stroke="#333" fill="none"/>
+  <text x="10" y="67">bit 2</text><path d="M60,73 L270,73 L278,53 L600,53 M60,53 L270,53 L278,73 L600,73" stroke="#333" fill="none"/>
+  <text x="10" y="102">bit 1</text><path d="M60,108 L200,108 L208,88 L600,88 M60,88 L200,88 L208,108 L600,108" stroke="#333" fill="none"/>
+  <text x="10" y="137">bit 0</text><path d="M60,143 L250,143 L258,123 L600,123 M60,123 L250,123 L258,143 L600,143" stroke="#333" fill="none"/>
+  <line x1="245" y1="10" x2="245" y2="152" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="4,3"/>
+  <text x="245" y="168" text-anchor="middle" fill="#c0392b">capture edge</text>
+  <text x="130" y="168" text-anchor="middle">0111</text><text x="470" y="168" text-anchor="middle">1000</text>
+  <text x="300" y="168" fill="#c0392b">sampled: 1 1 0 1 → 1101</text>
+  </g>
+</svg>
+<figcaption><b>Figure 3.5.</b> Bus skew. The four bits of a counter stepping 0111 → 1000 change at slightly different moments. A capture edge between them reads 1101 = 13, a value the counter never held.</figcaption>
+</figure>
+
+<p>With bit 3 and bit 1 already new and bits 2 and 0 still old, the destination reads 1101: thirteen, from a counter that was going from seven to eight. Synchronizers make each bit <em>individually</em> safe from metastability. They do nothing for <em>coherence</em>: the guarantee that all the bits belong to the same value. The rest of this chapter is mostly about coherence.</p>
+
+<h3>3.6.2 Reconvergence</h3>
+<p>The same problem appears in disguise when two single-bit signals that are related in the source domain are synchronized separately and then combined. Suppose an FSM's <code>start</code> and <code>mode</code> outputs change on the same source edge, and each goes through its own synchronizer. One may come out a cycle earlier than the other. For one destination cycle, the logic sees the new <code>start</code> with the old <code>mode</code>, a combination the source never produced. The rule: <b>signals that must be seen together must cross together</b>, as one coherent group, using one of the protocols below.</p>
+
+<!-- ============================================================ -->
+<h2>3.7 Moving events: levels, pulses, handshakes</h2>
+
+<h3>3.7.1 Levels are easy, pulses are not</h3>
+<p>A slowly changing <em>level</em>, such as an enable that stays high for milliseconds, crosses safely through Listing 3.1. The destination sees it two or three cycles late, which does not matter.</p>
+<p>A one-cycle <em>pulse</em> is different. If the source clock is faster than the destination clock, a pulse one source cycle wide may fall entirely between two destination edges and never be seen. Even with a slower source, a pulse that is caught might be stretched or shifted by a cycle. Pulses need a protocol.</p>
+
+<h3>3.7.2 The toggle synchronizer</h3>
+<p>The trick is to turn the event into a level change. In the source domain, flip a register each time the event occurs. The toggle register's level carries across safely. In the destination domain, detect a change of level, which marks exactly one event.</p>
+
+<pre><code><span class="cm">-- source domain: every event flips the level</span>
+<span class="kw">process</span>(clk_a) <span class="kw">begin</span>
+    <span class="kw">if</span> rising_edge(clk_a) <span class="kw">then</span>
+        <span class="kw">if</span> pulse_a = '1' <span class="kw">then</span>
+            tog_a <= <span class="kw">not</span> tog_a;
+        <span class="kw">end if</span>;
+    <span class="kw">end if</span>;
+<span class="kw">end process</span>;
+
+<span class="cm">-- destination domain: synchronize the level, then detect any change</span>
+<span class="kw">process</span>(clk_b) <span class="kw">begin</span>
+    <span class="kw">if</span> rising_edge(clk_b) <span class="kw">then</span>
+        tog_b <= tog_b(1 <span class="kw">downto</span> 0) & tog_a;     <span class="cm">-- tog_b(0), tog_b(1): synchronizer (ASYNC_REG)</span>
+    <span class="kw">end if</span>;                                 <span class="cm">-- tog_b(2): previous synchronized value</span>
+<span class="kw">end process</span>;
+pulse_b <= tog_b(2) <span class="kw">xor</span> tog_b(1);               <span class="cm">-- one clk_b cycle per event</span></code></pre>
+<p class="listing-cap"><b>Listing 3.2.</b> A toggle (pulse) synchronizer. The crossing signal is <code>tog_a</code>, a register output whose level changes once per event.</p>
+
+<p>It has one limit: two events too close together. If the source toggles twice before the destination has seen the first change, the level goes back where it started, and the destination sees nothing. Events must be separated by at least about three destination cycles. If the source cannot promise that, you need back-pressure: a way for the destination to tell the source it is ready. That is a handshake.</p>
+
+<h3>3.7.3 The four-phase handshake</h3>
+<p>A handshake uses two single-bit crossings, a request <code>req</code> from source to destination and an acknowledge <code>ack</code> back, each through its own synchronizer. It can carry a multi-bit payload as well, and it does so safely, by a simple rule: <b>the data stays still while anyone might be looking at it</b>.</p>
+
+<figure>
+<svg viewBox="0 0 640 165" width="600">
+  <defs><marker id="b5" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#c0392b"/></marker></defs>
+  <g font-size="11">
+  <text x="10" y="28">data</text>
+  <path d="M60,15 L100,15 L108,35 L560,35 L568,15 L620,15 M60,35 L100,35 L108,15 L560,15 L568,35 L620,35" stroke="#333" fill="none"/>
+  <text x="330" y="29" text-anchor="middle">D stable</text>
+  <text x="10" y="73">req</text>
+  <path d="M60,80 L140,80 L140,60 L380,60 L380,80 L620,80" stroke="#2f6fd6" fill="none" stroke-width="1.5"/>
+  <text x="10" y="118">ack</text>
+  <path d="M60,125 L260,125 L260,105 L500,105 L500,125 L620,125" stroke="#4f9a5b" fill="none" stroke-width="1.5"/>
+  <path d="M142,84 Q200,100 256,108" stroke="#c0392b" fill="none" marker-end="url(#b5)"/><text x="200" y="104" text-anchor="middle" fill="#c0392b">①</text>
+  <path d="M262,100 Q320,80 376,64" stroke="#c0392b" fill="none" marker-end="url(#b5)"/><text x="320" y="82" text-anchor="middle" fill="#c0392b">②</text>
+  <path d="M382,84 Q440,100 496,108" stroke="#c0392b" fill="none" marker-end="url(#b5)"/><text x="440" y="104" text-anchor="middle" fill="#c0392b">③</text>
+  <text x="260" y="150" text-anchor="middle">dst captures D</text>
+  <text x="500" y="150" text-anchor="middle">source may change D</text>
+  </g>
+</svg>
+<figcaption><b>Figure 3.6.</b> Four-phase handshake. ① Source sets the data, then raises <code>req</code>; the destination sees <code>req</code>, captures the data, and raises <code>ack</code>. ② Source sees <code>ack</code> and lowers <code>req</code>. ③ Destination sees <code>req</code> low and lowers <code>ack</code>. Only after seeing <code>ack</code> low may the source change the data and start again.</figcaption>
+</figure>
+
+<p>Why is the payload safe without synchronizing it? The source changes the data, then waits at least one source cycle before raising <code>req</code>. The destination only samples the data after <code>req</code> has passed through its synchronizer, which takes two or more destination cycles. By then the data bits have been still for a long time, so no data flop can catch a change. And the source does not touch the data again until <code>ack</code> has been seen to fall, by which time the destination has long since finished with it. Coherence comes from the protocol, not from the flops.</p>
+
+<pre><code><span class="cm">-- destination side of the handshake (clk_b)</span>
+<span class="kw">process</span>(clk_b) <span class="kw">begin</span>
+    <span class="kw">if</span> rising_edge(clk_b) <span class="kw">then</span>
+        req_s <= req_s(0) & req_a;                <span class="cm">-- 2-flop synchronizer on req</span>
+        <span class="kw">if</span> req_s(1) = '1' <span class="kw">and</span> ack_b = '0' <span class="kw">then</span>
+            data_b <= data_a;                     <span class="cm">-- safe: data_a has been stable for 2+ cycles</span>
+            ack_b  <= '1';
+        <span class="kw">elsif</span> req_s(1) = '0' <span class="kw">then</span>
+            ack_b  <= '0';
+        <span class="kw">end if</span>;
+    <span class="kw">end if</span>;
+<span class="kw">end process</span>;</code></pre>
+<p class="listing-cap"><b>Listing 3.3.</b> The destination half of a four-phase handshake. The source half mirrors it, synchronizing <code>ack_b</code>. Note that <code>data_a</code> is sampled with no synchronizer: the protocol guarantees it is not changing.</p>
+
+<p>The handshake is robust and simple, but it is slow: each transfer costs a round trip of two synchronizer delays in each direction, roughly 6 to 10 cycles. It suits control and configuration traffic. A stream of samples needs something faster.</p>
+
+<!-- ============================================================ -->
+<h2>3.8 Moving data: hold-and-qualify, and Gray codes</h2>
+
+<h3>3.8.1 Hold-and-qualify</h3>
+<p>The handshake carries a hidden general idea worth naming. A multi-bit value can cross without synchronizers on its bits as long as (a) it is held stable while it is sampled, and (b) a single-bit <em>qualifier</em>, synchronized properly, tells the destination when it is safe to look. The toggle synchronizer of Listing 3.2 makes a good qualifier: the source loads a data register and toggles; the destination captures the data on the resulting <code>pulse_b</code>. This is sometimes called a <em>mux-recirculation</em> or <em>data-enable</em> synchronizer. It is faster than a full handshake, but it relies on the source keeping its promise to hold the data, with no feedback to enforce it.</p>
+
+<h3>3.8.2 Gray codes</h3>
+<p>For one special kind of multi-bit value, there is a more elegant answer. Recall the failure of Figure 3.5: many bits changed at once, and the capture could mix them. Suppose instead we encode a counter so that <b>exactly one bit changes on each step</b>. Then a capture during a change can only mix "old" and "new" in that one bit, and every possible result is either the old value or the new value. Both are legitimate samples of a value that was changing. Coherence is restored for free.</p>
+
+<p>Such an encoding is a <em>Gray code</em>. The reflected binary Gray code has a one-line conversion from binary, <var>g</var> = <var>b</var> xor (<var>b</var> &gt;&gt; 1), and a short loop back:</p>
+
+<pre><code><span class="kw">function</span> bin2gray(b : unsigned) <span class="kw">return</span> unsigned <span class="kw">is</span>
+<span class="kw">begin</span>
+    <span class="kw">return</span> b <span class="kw">xor</span> shift_right(b, 1);
+<span class="kw">end function</span>;
+
+<span class="kw">function</span> gray2bin(g : unsigned) <span class="kw">return</span> unsigned <span class="kw">is</span>
+    <span class="kw">variable</span> b : unsigned(g'range);
+<span class="kw">begin</span>
+    b(g'high) := g(g'high);                       <span class="cm">-- MSB is unchanged</span>
+    <span class="kw">for</span> i <span class="kw">in</span> g'high-1 <span class="kw">downto</span> g'low <span class="kw">loop</span>
+        b(i) := b(i+1) <span class="kw">xor</span> g(i);        <span class="cm">-- XOR of all Gray bits at and above i</span>
+    <span class="kw">end loop</span>;
+    <span class="kw">return</span> b;
+<span class="kw">end function</span>;</code></pre>
+<p class="listing-cap"><b>Listing 3.4.</b> Binary-to-Gray and Gray-to-binary conversion.</p>
+
+<table>
+<caption>Table 3.3. A 3-bit Gray count. Each row differs from the next in exactly one bit, including the wrap from 7 back to 0.</caption>
+<tr><th>Binary</th><td>000</td><td>001</td><td>010</td><td>011</td><td>100</td><td>101</td><td>110</td><td>111</td></tr>
+<tr><th>Gray</th><td>000</td><td>001</td><td>011</td><td>010</td><td>110</td><td>111</td><td>101</td><td>100</td></tr>
+</table>
+
+<div class="box example">
+<p><span class="lead">Example 3.3 — The counter of Figure 3.5, in Gray.</span> Binary 0111 → 1000 changes all four bits. In Gray, 7 = 0100 and 8 = 1100: only the top bit changes. A capture during the step reads either 0100 (7) or 1100 (8), never anything else. Converting back with Listing 3.4 gives 7 or 8.</p>
+<p>Check the conversion for 1100: <var>b</var><sub>3</sub> = 1; <var>b</var><sub>2</sub> = 1 xor 1 = 0; <var>b</var><sub>1</sub> = 0 xor 0 = 0; <var>b</var><sub>0</sub> = 0 xor 0 = 0. So 1000 = 8. ✓</p>
+</div>
+
+<p>Gray codes come with conditions, and each matters:</p>
+<ul>
+<li><b>The value may only step by one at a time.</b> A Gray counter that jumps by two changes two bits. Gray coding is for counters, not for arbitrary data.</li>
+<li><b>The Gray value must come from a register.</b> If you compute the Gray code combinationally from a binary counter and send that across, the XOR gates can glitch through intermediate values while the binary bits settle. Register the Gray value, then cross.</li>
+<li><b>The wrap must also be a one-bit step.</b> This is true for the reflected Gray code when the count range is a power of two. It is <em>not</em> true if you wrap a counter at, say, 5.</li>
+<li><b>The bits must not skew by more than a destination period.</b> If one bit's route were a whole cycle slower than another's, two consecutive steps could be "in flight" at once, and two bits could differ. A timing constraint enforces this (Section 3.12).</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2>3.9 The asynchronous FIFO</h2>
+
+<h3>3.9.1 The idea</h3>
+<p>We now have the pieces to move a <em>stream</em> of data at full speed between unrelated clocks. The asynchronous FIFO is a dual-port memory with one port in each domain. The writer puts words in at its own pace; the reader takes them out at its own pace. The data words themselves never go through synchronizers: each word is written into the memory, sits there unchanged, and is read later. The only thing that crosses the boundary is the bookkeeping, the write and read <em>pointers</em>, and pointers are counters that step by one. That is exactly what Gray codes are for.</p>
+
+<figure>
+<svg viewBox="0 0 640 230" width="600">
+  <defs><marker id="b6" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#333"/></marker></defs>
+  <g font-size="11">
+  <rect x="10" y="10" width="200" height="210" rx="6" fill="#e8eefb" stroke="#2f6fd6" opacity="0.6"/>
+  <text x="110" y="28" text-anchor="middle" fill="#2f6fd6">write domain (wclk)</text>
+  <rect x="430" y="10" width="200" height="210" rx="6" fill="#eef6ef" stroke="#4f9a5b" opacity="0.6"/>
+  <text x="530" y="28" text-anchor="middle" fill="#4f9a5b">read domain (rclk)</text>
+  <rect x="250" y="40" width="140" height="70" fill="#fff" stroke="#333"/>
+  <text x="320" y="70" text-anchor="middle">dual-port RAM</text><text x="320" y="86" text-anchor="middle" fill="#555">2<tspan font-size="8" dy="-4">N</tspan><tspan dy="4"> words</tspan></text>
+  <rect x="30" y="50" width="100" height="30" fill="#fff" stroke="#2f6fd6"/><text x="80" y="69" text-anchor="middle">wbin → wgray</text>
+  <rect x="510" y="50" width="100" height="30" fill="#fff" stroke="#4f9a5b"/><text x="560" y="69" text-anchor="middle">rbin → rgray</text>
+  <line x1="130" y1="60" x2="248" y2="60" stroke="#333" marker-end="url(#b6)"/><text x="190" y="54" text-anchor="middle">waddr, wdata</text>
+  <line x1="508" y1="60" x2="392" y2="60" stroke="#333" marker-end="url(#b6)"/><text x="450" y="54" text-anchor="middle">raddr</text>
+  <rect x="300" y="135" width="40" height="22" fill="#fff" stroke="#4f9a5b"/><text x="320" y="150" text-anchor="middle" font-size="10">2 FF</text>
+  <path d="M80,80 L80,146 L298,146" fill="none" stroke="#c0392b" stroke-width="1.6" marker-end="url(#b6)"/>
+  <path d="M340,146 L520,146 L520,170" fill="none" stroke="#333" marker-end="url(#b6)"/>
+  <text x="190" y="140" text-anchor="middle" fill="#c0392b">wgray</text>
+  <rect x="300" y="185" width="40" height="22" fill="#fff" stroke="#2f6fd6"/><text x="320" y="200" text-anchor="middle" font-size="10">2 FF</text>
+  <path d="M580,80 L580,196 L342,196" fill="none" stroke="#c0392b" stroke-width="1.6" marker-end="url(#b6)"/>
+  <path d="M300,196 L120,196 L120,175" fill="none" stroke="#333" marker-end="url(#b6)"/>
+  <text x="460" y="190" text-anchor="middle" fill="#c0392b">rgray</text>
+  <rect x="80" y="150" width="80" height="24" fill="#fff" stroke="#2f6fd6"/><text x="120" y="166" text-anchor="middle">full</text>
+  <rect x="480" y="170" width="80" height="24" fill="#fff" stroke="#4f9a5b"/><text x="520" y="186" text-anchor="middle">empty</text>
+  </g>
+</svg>
+<figcaption><b>Figure 3.7.</b> The asynchronous FIFO. Data goes into the RAM and stays put. Only the Gray-coded pointers cross (red), each through a two-flop synchronizer. Each side computes its own flag from its own pointer and the synchronized copy of the other side's.</figcaption>
+</figure>
+
+<h3>3.9.2 Full and empty with one extra bit</h3>
+<p>With a memory of 2<sup><var>N</var></sup> words, each pointer needs <var>N</var> bits to address it. But if the pointers are exactly <var>N</var> bits, "write pointer equals read pointer" is ambiguous: the FIFO could be empty (the reader caught up) or full (the writer lapped the reader). The standard fix is one extra bit. Make each pointer <var>N</var> + 1 bits, use the low <var>N</var> as the address, and let the top bit count laps. Then:</p>
+<ul>
+<li><b>Empty:</b> the pointers are equal in all <var>N</var> + 1 bits (same lap, same slot).</li>
+<li><b>Full:</b> the low <var>N</var> bits are equal but the top bit differs (the writer is exactly one lap ahead).</li>
+</ul>
+<p>In Gray code the "one lap ahead" condition looks slightly different, because the reflected code mirrors its lower bits in the second half of the count. Two Gray pointers one lap apart differ in their <em>top two</em> bits and agree in the rest. That is the comparison used in Listing 3.5.</p>
+
+<h3>3.9.3 Why stale pointers are safe</h3>
+<p>Here is the part worth understanding deeply. Each side sees the other side's pointer through a synchronizer, so it sees a value two or three cycles <em>old</em>. Is a decision made on stale information safe?</p>
+<p>Consider the reader computing <code>empty</code>. It compares its own, exact read pointer with a stale copy of the write pointer. Stale means the writer has possibly written <em>more</em> since then. So the reader may think the FIFO has fewer words than it really has, and may say "empty" when a word has just arrived. That only delays a read; it never lets the reader read a slot that has not been written. Now the writer computing <code>full</code>: it sees a stale read pointer, so the reader may have freed <em>more</em> slots than the writer knows. The writer may say "full" when there is room. That only delays a write; it never overwrites unread data.</p>
+<p>In both cases the staleness errs on the safe side. <b>The flags are pessimistic, never optimistic.</b> And the Gray coding ensures that the stale value is always a value the pointer actually held, not a mixture. Those two facts together are the correctness argument for the asynchronous FIFO.</p>
+
+<pre><code><span class="kw">library</span> ieee; <span class="kw">use</span> ieee.std_logic_1164.<span class="kw">all</span>; <span class="kw">use</span> ieee.numeric_std.<span class="kw">all</span>;
+
+<span class="kw">entity</span> async_fifo <span class="kw">is</span>
+    <span class="kw">generic</span> (W : positive := 16; N : positive := 4);            <span class="cm">-- 2**N words of W bits, N >= 2</span>
+    <span class="kw">port</span> (
+        wclk, wrst : <span class="kw">in</span> std_logic;  wr_en : <span class="kw">in</span> std_logic;
+        wdata : <span class="kw">in</span> std_logic_vector(W-1 <span class="kw">downto</span> 0);  full  : <span class="kw">out</span> std_logic;
+        rclk, rrst : <span class="kw">in</span> std_logic;  rd_en : <span class="kw">in</span> std_logic;
+        rdata : <span class="kw">out</span> std_logic_vector(W-1 <span class="kw">downto</span> 0); empty : <span class="kw">out</span> std_logic
+    );
+<span class="kw">end entity</span>;
+
+<span class="kw">architecture</span> rtl <span class="kw">of</span> async_fifo <span class="kw">is</span>
+    <span class="kw">type</span> ram_t <span class="kw">is array</span> (0 <span class="kw">to</span> 2**N-1) <span class="kw">of</span> std_logic_vector(W-1 <span class="kw">downto</span> 0);
+    <span class="kw">signal</span> ram : ram_t;
+    <span class="kw">subtype</span> ptr_t <span class="kw">is</span> unsigned(N <span class="kw">downto</span> 0);                      <span class="cm">-- one extra bit counts laps</span>
+    <span class="kw">signal</span> wbin, wgray, rbin, rgray     : ptr_t := (<span class="kw">others</span> => '0');
+    <span class="kw">signal</span> rgray_w1, rgray_w2            : ptr_t := (<span class="kw">others</span> => '0'); <span class="cm">-- rgray seen by writer</span>
+    <span class="kw">signal</span> wgray_r1, wgray_r2            : ptr_t := (<span class="kw">others</span> => '0'); <span class="cm">-- wgray seen by reader</span>
+    <span class="kw">signal</span> full_i, empty_i               : std_logic;
+    <span class="kw">attribute</span> ASYNC_REG : string;
+    <span class="kw">attribute</span> ASYNC_REG <span class="kw">of</span> rgray_w1, rgray_w2, wgray_r1, wgray_r2 : <span class="kw">signal is</span> "TRUE";
+
+    <span class="kw">function</span> to_gray(b : ptr_t) <span class="kw">return</span> ptr_t <span class="kw">is</span>
+    <span class="kw">begin</span> <span class="kw">return</span> b <span class="kw">xor</span> shift_right(b, 1); <span class="kw">end function</span>;
+<span class="kw">begin</span>
+    <span class="cm">------------------------------------------------------------ write domain</span>
+    <span class="kw">process</span>(wclk)
+        <span class="kw">variable</span> nxt : ptr_t;
+    <span class="kw">begin</span>
+        <span class="kw">if</span> rising_edge(wclk) <span class="kw">then</span>
+            rgray_w1 <= rgray;  rgray_w2 <= rgray_w1;               <span class="cm">-- synchronize read pointer</span>
+            <span class="kw">if</span> wrst = '1' <span class="kw">then</span>
+                wbin <= (<span class="kw">others</span> => '0');  wgray <= (<span class="kw">others</span> => '0');
+            <span class="kw">else</span>
+                nxt := wbin;
+                <span class="kw">if</span> wr_en = '1' <span class="kw">and</span> full_i = '0' <span class="kw">then</span>
+                    ram(to_integer(wbin(N-1 <span class="kw">downto</span> 0))) <= wdata;
+                    nxt := wbin + 1;
+                <span class="kw">end if</span>;
+                wbin  <= nxt;
+                wgray <= to_gray(nxt);                     <span class="cm">-- registered Gray: no glitches</span>
+            <span class="kw">end if</span>;
+        <span class="kw">end if</span>;
+    <span class="kw">end process</span>;
+    <span class="cm">-- full: writer is one lap ahead -> top two Gray bits differ, the rest are equal</span>
+    full_i <= '1' <span class="kw">when</span> wgray = ((<span class="kw">not</span> rgray_w2(N <span class="kw">downto</span> N-1)) & rgray_w2(N-2 <span class="kw">downto</span> 0)) <span class="kw">else</span> '0';
+    full   <= full_i;
+
+    <span class="cm">------------------------------------------------------------ read domain</span>
+    <span class="kw">process</span>(rclk)
+        <span class="kw">variable</span> nxt : ptr_t;
+    <span class="kw">begin</span>
+        <span class="kw">if</span> rising_edge(rclk) <span class="kw">then</span>
+            wgray_r1 <= wgray;  wgray_r2 <= wgray_r1;               <span class="cm">-- synchronize write pointer</span>
+            <span class="kw">if</span> rrst = '1' <span class="kw">then</span>
+                rbin <= (<span class="kw">others</span> => '0');  rgray <= (<span class="kw">others</span> => '0');
+            <span class="kw">else</span>
+                nxt := rbin;
+                <span class="kw">if</span> rd_en = '1' <span class="kw">and</span> empty_i = '0' <span class="kw">then</span>
+                    rdata <= ram(to_integer(rbin(N-1 <span class="kw">downto</span> 0)));
+                    nxt := rbin + 1;
+                <span class="kw">end if</span>;
+                rbin  <= nxt;
+                rgray <= to_gray(nxt);
+            <span class="kw">end if</span>;
+        <span class="kw">end if</span>;
+    <span class="kw">end process</span>;
+    <span class="cm">-- empty: same lap, same slot</span>
+    empty_i <= '1' <span class="kw">when</span> rgray = wgray_r2 <span class="kw">else</span> '0';
+    empty   <= empty_i;
+<span class="kw">end architecture</span>;</code></pre>
+<p class="listing-cap"><b>Listing 3.5.</b> A complete asynchronous FIFO. The memory is written in <code>wclk</code> and read in <code>rclk</code>, which synthesis maps to a true dual-clock block RAM. The only signals crossing domains are <code>wgray</code> and <code>rgray</code>, both registered, both Gray-coded, both synchronized. Each domain needs its own reset, itself synchronized (Section 3.10).</p>
+
+<h3>3.9.4 How deep?</h3>
+<p>A FIFO does not create bandwidth. If the writer's average rate exceeds the reader's, any FIFO overflows eventually. What a FIFO absorbs is a <em>burst</em>: a period when the writer is temporarily faster.</p>
+
+<div class="box example">
+<p><span class="lead">Example 3.4 — Sizing for a burst.</span> A writer at 100 MHz delivers bursts of 120 words, one per cycle, with long gaps between bursts. A reader at 80 MHz reads one word per cycle whenever the FIFO is not empty.</p>
+<p><em>During the burst.</em> The burst lasts 120 / 100 MHz = 1.2 µs. In that time the reader removes 1.2 µs × 80 MHz = 96 words. The backlog peaks at 120 − 96 = 24 words.</p>
+<p><em>Synchronizer slack.</em> The writer learns about freed space two or three <code>wclk</code> cycles late, so it can see "full" while a few slots are actually free. Add a few words of margin for that, and round up to a power of two: <b>32 words</b>.</p>
+<p><em>Sanity check on average rates.</em> The reader needs 120 / 80 MHz = 1.5 µs to drain one burst. As long as bursts start no more often than every 1.5 µs, the FIFO keeps up.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2>3.10 Resets are crossings too</h2>
+
+<p>An asynchronous reset is attractive: it takes effect immediately, without a running clock. Its <em>assertion</em> is harmless; every flop goes to its reset value, whenever that happens. Its <em>release</em> is the problem. Releasing reset is like a data edge arriving at the reset pin of every flop in the domain. Chapter 2 mentioned that this edge has its own setup and hold requirements, called <em>recovery</em> and <em>removal</em>. If reset is released too close to a clock edge, some flops leave reset on this edge and some on the next, and a state machine can start in a state that its own logic says is unreachable. Worse, the flops themselves can go metastable.</p>
+
+<p>The standard answer is <b>asynchronous assertion, synchronous deassertion</b>: a two-flop synchronizer whose flops are themselves reset asynchronously.</p>
+
+<pre><code><span class="kw">process</span>(clk, arst_n) <span class="kw">begin</span>
+    <span class="kw">if</span> arst_n = '0' <span class="kw">then</span>                   <span class="cm">-- assert immediately, no clock needed</span>
+        rst_sync <= "00";
+    <span class="kw">elsif</span> rising_edge(clk) <span class="kw">then</span>            <span class="cm">-- release through two flops, aligned to clk</span>
+        rst_sync <= rst_sync(0) & '1';
+    <span class="kw">end if</span>;
+<span class="kw">end process</span>;
+rst_n <= rst_sync(1);                     <span class="cm">-- use this as the domain's reset</span></code></pre>
+<p class="listing-cap"><b>Listing 3.6.</b> A reset synchronizer. When <code>arst_n</code> falls, <code>rst_n</code> falls at once. When <code>arst_n</code> rises, a '1' walks through the two flops, and <code>rst_n</code> rises cleanly on a clock edge, two cycles later. The tool can now time the release like any other synchronous path.</p>
+
+<p>Two consequences are easy to miss. First, <b>every clock domain needs its own reset synchronizer</b>, because "synchronous deassertion" means synchronous to that domain's clock. Second, the domains come out of reset at different times, a few cycles apart. Logic on each side of a crossing must tolerate the other side still being in reset. In the FIFO of Listing 3.5, for example, the reader must not act on a write pointer that has not yet been reset.</p>
+
+<!-- ============================================================ -->
+<h2>3.11 Clocks made in logic</h2>
+
+<p>A beginner who needs a half-speed clock often writes this:</p>
+
+<pre><code><span class="cm">-- DON'T: a clock produced by ordinary logic</span>
+<span class="kw">process</span>(clk) <span class="kw">begin</span>
+    <span class="kw">if</span> rising_edge(clk) <span class="kw">then</span> clk_div2 <= <span class="kw">not</span> clk_div2; <span class="kw">end if</span>;
+<span class="kw">end process</span>;
+
+<span class="kw">process</span>(clk_div2) <span class="kw">begin</span>
+    <span class="kw">if</span> rising_edge(clk_div2) <span class="kw">then</span> slow_reg <= fast_reg; <span class="kw">end if</span>;   <span class="cm">-- a new clock domain</span>
+<span class="kw">end process</span>;</code></pre>
+<p class="listing-cap"><b>Listing 3.7.</b> A divided clock made in fabric. It simulates perfectly and causes trouble on hardware.</p>
+
+<p>Chapter 2 gives us the language to say exactly what goes wrong. <code>clk_div2</code> leaves a flop and travels through general-purpose routing, not the dedicated clock network. So its edges arrive at <code>slow_reg</code> with a large and placement-dependent delay relative to <code>clk</code>. The crossing <code>fast_reg</code> → <code>slow_reg</code> is between two related clocks with a big skew, which by (2.8) eats hold margin. Hold violations that "should never happen on an FPGA" appear (Interview Q11 of Chapter 2). And unless you add a <code>create_generated_clock</code> constraint, the tool may not even know <code>clk_div2</code> is a clock. Gating a clock with an AND gate is worse still: if the enable changes while the clock is high, the gate produces a runt pulse that some flops see and others miss.</p>
+
+<p>There are three good alternatives, in order of preference:</p>
+<ol>
+<li><b>Use a clock enable.</b> Keep one clock and do the slow work only on some cycles. All the logic stays in one domain, and Chapter 2 applies unchanged (a multicycle constraint can recover the slack, Section 2.9).</li>
+<li><b>Use the PLL or clock manager.</b> If you truly need a second frequency, generate it in the hardware built for that. The tool then knows the relationship (Section 3.2) and the clock goes on a global network.</li>
+<li><b>Use the dedicated clock-gating buffer.</b> FPGAs provide glitch-free gated clock buffers (for example Xilinx's BUFGCE) for stopping a clock to save power.</li>
+</ol>
+
+<pre><code><span class="cm">-- DO: one clock, a clock enable</span>
+<span class="kw">process</span>(clk) <span class="kw">begin</span>
+    <span class="kw">if</span> rising_edge(clk) <span class="kw">then</span>
+        ce_div2 <= <span class="kw">not</span> ce_div2;
+        <span class="kw">if</span> ce_div2 = '1' <span class="kw">then</span>
+            slow_reg <= fast_reg;            <span class="cm">-- same domain; timed normally</span>
+        <span class="kw">end if</span>;
+    <span class="kw">end if</span>;
+<span class="kw">end process</span>;</code></pre>
+<p class="listing-cap"><b>Listing 3.8.</b> The clock-enable alternative to Listing 3.7. There is no crossing at all.</p>
+
+<p>The best clock-domain crossing is the one you did not need to create.</p>
+
+<!-- ============================================================ -->
+<h2>3.12 Constraining and verifying crossings</h2>
+
+<h3>3.12.1 Telling the timing tool</h3>
+<p>By default, a timing tool that sees a path from <code>clk_a</code> to <code>clk_b</code> assumes the clocks are related and tries to time it, often against a tiny, meaningless requirement like that of Example 3.1. For truly asynchronous clocks, you must tell it otherwise. There are two levels of telling.</p>
+<pre><code>;# Option 1: the two clocks never have a timing relationship
+set_clock_groups -asynchronous -group [get_clocks clk_a] -group [get_clocks clk_b]
+
+;# Option 2: keep a bound on the crossing's delay, but ignore clock skew
+set_max_delay -datapath_only 5.0 -from [get_cells wgray_reg*] -to [get_cells wgray_r1_reg*]
+set_max_delay -datapath_only 5.0 -from [get_cells rgray_reg*] -to [get_cells rgray_w1_reg*]</code></pre>
+
+<p>Option 1 removes every path between the clocks from analysis. That is right for single-bit synchronizers and handshakes, where any delay is tolerated by the protocol. It is <em>not</em> enough for Gray-coded pointers. Section 3.8.2 required that the bits of a Gray pointer not skew by more than one destination period, and an unconstrained path can be routed arbitrarily long. Option 2 keeps that bound: the data path delay must be under (typically) one destination period, while clock skew between unrelated clocks is ignored. Most vendor tools give clock groups priority over max-delay constraints, so choose one approach for a given pair of clocks deliberately, rather than stacking both.</p>
+
+<div class="box warn">
+<p><span class="lead">A false path is not a synchronizer.</span> Putting <code>set_false_path</code> on a crossing makes the timing report clean. It does nothing to make the crossing correct. A multi-bit bus crossing with no protocol and a false path on it will pass timing and fail in the field. Constraints describe a correct design to the tool; they cannot make an incorrect one correct.</p>
+</div>
+
+<h3>3.12.2 Why simulation will not find these bugs</h3>
+<p>An RTL simulator has no notion of metastability. A flop sampling a changing input takes either the old or the new value, deterministically, with no extra delay. So a missing synchronizer, a bus with no protocol, or a reconvergence bug will usually simulate correctly, because the simulator always resolves cleanly and, for a given testbench, always the same way. The bug appears on hardware, depending on temperature and on the phase drift between the two crystals, once an hour or once a week.</p>
+
+<p>Three defences, used together:</p>
+<ul>
+<li><b>Structural CDC checking.</b> Tools such as Vivado's <code>report_cdc</code>, and dedicated linters in commercial flows, trace every path between domains and classify it: properly synchronized single bit, Gray-coded bus, handshake, or unsafe. They flag logic before a synchronizer, fanout between synchronizer flops, multi-bit crossings without a recognized protocol, and reconvergence. Treat every unsafe report as a bug until explained.</li>
+<li><b>Metastability-aware simulation.</b> Some flows replace synchronizers with models that randomly add a cycle of delay. This exposes reconvergence and protocol bugs that depend on the uncertain latency of Section 3.5.2.</li>
+<li><b>Design discipline.</b> Keep crossings in a few small, well-reviewed modules: a bit synchronizer, a pulse synchronizer, a handshake, a FIFO. Never let a crossing appear "in the middle" of ordinary logic. If every crossing goes through one of four modules you trust, there are only four things to verify.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2>3.13 Summary</h2>
+<ul>
+<li>A clock domain is the set of flops on one clock. Related clocks (from one PLL) can be timed by STA, but the worst edge spacing can be much tighter than either period. Unrelated clocks, including two "equal" crystals, cannot.</li>
+<li>Between unrelated clocks, setup and hold violations are certain to occur. The result is metastability: an exponential decay from an unstable equilibrium, with time constant <var>τ</var>.</li>
+<li>MTBF = e<sup><var>t</var><sub>r</sub>/<var>τ</var></sup>/(<var>T</var><sub>0</sub><var>f</var><sub>c</sub><var>f</var><sub>d</sub>). The resolution time is in an exponent; the rates are not. Waiting a little longer is extraordinarily effective.</li>
+<li>The two-flop synchronizer gives the first flop a full period to resolve. Rules: registered input, nothing between the flops, placed together, synchronized once. Cost: 2–3 cycles of uncertain latency.</li>
+<li>Synchronizers fix metastability, not coherence. A bus synchronized bit by bit can read values that never existed, and separately synchronized related signals can reconverge in impossible combinations.</li>
+<li>Pulses cross as toggles. Back-pressured transfers use a four-phase handshake, whose data stays still while sampled. Counters cross in Gray code, which changes one bit per step.</li>
+<li>The asynchronous FIFO moves streams: data stays in RAM, only Gray pointers cross. One extra pointer bit distinguishes full from empty. Stale pointers make the flags pessimistic, never unsafe.</li>
+<li>Asynchronous resets need synchronous release, one synchronizer per domain. Clocks should come from PLLs, not logic; prefer clock enables.</li>
+<li>Constrain crossings deliberately (clock groups, or datapath-only max delay for Gray buses), and verify them structurally, because simulation cannot show metastability.</li>
+</ul>
+
+<table>
+<caption>Table 3.4. The chapter in seven lines.</caption>
+<tr><th>Situation</th><th>Tool</th></tr>
+<tr><td>Metastability resolution</td><td><var>v</var>(<var>t</var>) = <var>v</var><sub>0</sub>e<sup><var>t</var>/<var>τ</var></sup>; MTBF = e<sup><var>t</var><sub>r</sub>/<var>τ</var></sup>/(<var>T</var><sub>0</sub><var>f</var><sub>c</sub><var>f</var><sub>d</sub>)</td></tr>
+<tr><td>Single slow level</td><td>Two-flop synchronizer (three for high volume or high frequency)</td></tr>
+<tr><td>Single event (pulse)</td><td>Toggle in source, synchronize, edge-detect in destination</td></tr>
+<tr><td>Multi-bit value, occasional</td><td>Four-phase handshake, or hold-and-qualify</td></tr>
+<tr><td>Counter</td><td>Gray code, registered, power-of-two range, skew-bounded</td></tr>
+<tr><td>Stream of data</td><td>Asynchronous FIFO; depth from burst length and rate difference</td></tr>
+<tr><td>Reset</td><td>Asynchronous assert, synchronous deassert, per domain</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 class="newpage">Interview questions</h2>
+<p>Clock-domain crossing questions are favourites because a candidate who has only simulated designs will often answer them confidently and wrongly. Try each before reading the answer, and say your reasoning aloud.</p>
+
+<div class="qa"><div class="q"><span class="n">Q1.</span> What is metastability? Can it be eliminated?</div>
+<div class="a"><p>When a flop's data input changes inside its setup/hold window, its internal cross-coupled latch can be left near its unstable midpoint. It eventually resolves to 0 or 1, but the time it takes is unbounded in principle: the deviation from the midpoint grows as e<sup><var>t</var>/<var>τ</var></sup>, so a smaller starting imbalance takes longer. It cannot be eliminated when sampling an asynchronous signal, only made improbable, by giving the flop enough time to resolve before anything uses its output. The figure of merit is MTBF.</p></div></div>
+
+<div class="qa"><div class="q"><span class="n">Q2.</span> Why two flip-flops in a synchronizer? When would you use three?</div>
+<div class="a"><p>The first flop may go metastable. The second flop samples it one full destination period later, so the first has almost a whole period to resolve, and MTBF grows exponentially with that time. One flop alone gives only whatever slack is left after downstream logic, often too little. Three flops are used when the period is short (high frequency), when there are many synchronizers in many units (fleet MTBF), or for safety-critical systems. Each added stage multiplies the MTBF by roughly e<sup><var>T</var>/<var>τ</var></sup>.</p></div></div>
+
+<div class="qa"><div class="q"><span class="n">Q3.</span> I have an 8-bit counter in one domain and I want its value in another. I put a two-flop synchronizer on each bit. What's wrong?</div>
+<div class="a"><p>Coherence. When the counter steps, several bits change at once (0111 1111 → 1000 0000 changes all eight). The bits have different routing delays and each synchronizer resolves independently, so a capture during the change can produce a mixture that the counter never held. Fix: convert the counter to Gray code in a register in the source domain, so only one bit changes per step, synchronize the Gray value, and convert back in the destination. The result is always either the old or new value. For arbitrary (non-counter) data, use a handshake or a FIFO instead.</p></div></div>
+
+<div class="qa"><div class="q"><span class="n">Q4.</span> In an asynchronous FIFO, why are the pointers Gray-coded, and why must the depth be a power of two?</div>
+<div class="a"><p>The pointers are the only signals that cross domains, and they are counters that step by one. In Gray code each step changes one bit, so a synchronized pointer is always a value it really held, either the latest or the one before. The depth must be a power of two because the reflected Gray code only has the one-bit-change property on its wrap-around when the count range is a power of two. (Non-power-of-two FIFOs exist, but they need specially constructed codes.)</p></div></div>
+
+<div class="qa"><div class="q"><span class="n">Q5.</span> The FIFO's full and empty flags are computed from stale, synchronized pointers. Why is that safe?</div>
+<div class="a"><p>Because staleness only makes them pessimistic. The reader sees an old write pointer, which is behind the true one, so it under-counts the words available: it may say empty when a word has just arrived, but it never reads an unwritten slot. The writer sees an old read pointer, so it under-counts free space: it may say full when room has just been freed, but it never overwrites unread data. The cost is a few cycles of throughput, and a few words of extra depth.</p></div></div>
+
+<div class="qa"><div class="q"><span class="n">Q6.</span> A one-cycle pulse in a 200 MHz domain must be detected in a 20 MHz domain. How?</div>
+<div class="a"><p>A two-flop synchronizer will miss it: the pulse lasts 5 ns, and the 20 MHz clock samples every 50 ns. Convert the event to a level change: toggle a register in the 200 MHz domain on each pulse, synchronize the toggle signal into the 20 MHz domain, and XOR the synchronized value with its previous value to make a one-cycle pulse. Constraint: successive pulses must be at least about three 20 MHz cycles (~150 ns) apart, or two toggles cancel. If that cannot be guaranteed, use a handshake for back-pressure, or count events in the source and cross the count in Gray code.</p></div></div>
+
+<div class="qa"><div class="q"><span class="n">Q7.</span> What does "asynchronous assert, synchronous deassert" mean, and why do it?</div>
+<div class="a"><p>The reset reaches the flops' asynchronous reset pins, so asserting it takes effect immediately, even with no clock running. Its release is passed through a two-flop synchronizer clocked by the domain's own clock, so it deasserts aligned to a clock edge. The reason is the recovery and removal timing of the reset pin: releasing it near a clock edge can make some flops leave reset a cycle before others, or go metastable, and an FSM can start in an illegal state. Each domain needs its own reset synchronizer.</p></div></div>
+
+<div class="qa"><div class="q"><span class="n">Q8.</span> Why shouldn't you make a slow clock by dividing in a flip-flop?</div>
+<div class="a"><p>The divided clock is driven by general routing, not the low-skew clock network, so its edges are late and placement-dependent relative to the source clock. Paths between the two have large skew, which causes hold violations, and the tool may not even recognize the signal as a clock unless constrained. Better: keep one clock and use a clock enable, or generate the second clock with a PLL so it uses a global buffer and the tool knows the relationship.</p></div></div>
+
+<div class="qa"><div class="q"><span class="n">Q9.</span> Two clocks are both 100 MHz, from two separate crystal oscillators. Can I treat them as one domain?</div>
+<div class="a"><p>No. Two crystals differ by tens of parts per million, so the phase between them drifts continuously, and every alignment eventually occurs, including the ones that violate setup and hold. They must be treated as asynchronous. In streaming systems the frequency difference also means one side slowly produces more data than the other consumes, so beyond a FIFO you need rate matching: occasional skipped or repeated words, a sample-rate converter, or a recovered clock.</p></div></div>
+
+<div class="qa"><div class="q"><span class="n">Q10.</span> Size a FIFO: writes come in bursts of 64 at 150 MHz; reads are continuous at 100 MHz.</div>
+<div class="a"><p>The burst lasts 64/150 MHz ≈ 427 ns. The reader removes 427 ns × 100 MHz ≈ 42.7, so 42 complete words. Peak backlog ≈ 64 − 42 = 22 words. Add a few words to cover the synchronizer delay on the read pointer as seen by the writer, and round to a power of two: 32. Also check the average: draining a burst takes 640 ns at 100 MHz, so bursts must be no more frequent than one per 640 ns, or no depth is enough.</p></div></div>
+
+<div class="qa"><div class="q"><span class="n">Q11.</span> I put <code>set_false_path</code> between my two clocks and the design meets timing. Am I done?</div>
+<div class="a"><p>Not necessarily. A false path tells the tool not to time the crossing. That is fine for properly synchronized single bits and handshakes, but it removes any bound on routing delay. Gray-coded pointer buses rely on their bits arriving within about one destination period of each other; for those, use <code>set_max_delay -datapath_only</code> instead. More fundamentally, constraints only describe the design. If a crossing lacks a synchronizer or a coherence protocol, a clean report means nothing. Run a structural CDC check.</p></div></div>
+
+<div class="qa"><div class="q"><span class="n">Q12.</span> A design passes simulation and timing, but on the board it hangs about once a day. What do you suspect, and how do you investigate?</div>
+<div class="a"><p>An intermittent, rare, temperature- or phase-dependent failure strongly suggests a clock-domain crossing bug: a missing synchronizer, a multi-bit crossing without a protocol, reconvergence of separately synchronized signals, logic before a synchronizer, or an unsynchronized reset release. Simulation cannot show these. I would list every clock and check that unrelated clocks are declared asynchronous, run a structural CDC report and review every unsafe path, check each synchronizer's MTBF in the tool's report, review resets per domain, and, if possible, rerun simulation with randomized synchronizer latency. On hardware, an embedded logic analyzer triggered on the hang state can show which FSM entered an impossible state, pointing to the crossing that fed it.</p></div></div>
+
+</body>
+</html>

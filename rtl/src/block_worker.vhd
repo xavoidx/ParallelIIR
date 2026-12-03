@@ -7,9 +7,7 @@ entity block_worker is
     generic (
         L, H : positive;
         BITS : positive;
-        A, D, p : positive;
-        RD_LAT : positive; 
-        IS_FIRST : boolean
+        A, D, p : positive
     );
     port (
 
@@ -43,8 +41,6 @@ architecture rtl of block_worker is
 
     --CONSTANTS--
     constant L_addr_width : positive := clog2(L);
-    constant H_addr_width : positive := clog2(H);
-    constant H_start : positive := L - H;
     constant m : positive := D - A;
     constant R : positive := (D - 1) / m;
     constant u_width : positive := clog2(R + 1) + clog2(m); --2 Extra bits from multiplying by m
@@ -58,11 +54,8 @@ architecture rtl of block_worker is
     signal Lbuf_raddr, Lbuf_waddr : unsigned(L_addr_width-1 downto 0);
     signal Lbuf_rdata : data_t; 
     signal Lbuf_tag_in, Lbuf_tag_out : SE_tag := (others => '0');
-    signal Lbuf_raddr_valid, Lbuf_rdata_valid : std_logic := '0'; 
-    constant smin : data_t := (others => '0');
-    constant smax : data_t := (others => '1');
-    signal s_n, s_r : data_t := (others => '0');
-    
+    signal Lbuf_raddr_valid, Lbuf_rdata_valid : std_logic := '0';
+
     --SERIAL EXECUTOR SIGNALS--
     signal SE_s_entry, SE_s_out, SE_x_in : unsigned(BITS-1 downto 0); 
     signal SE_in_valid, SE_ld, SE_en, SE_rst_n, SE_out_valid : std_logic; 
@@ -70,14 +63,11 @@ architecture rtl of block_worker is
     signal SE_r : unsigned(clog2(D)-1 downto 0); 
 
     --TABLE BUILDING SIGNALS--
-    signal l_n, l_r, h_n, h_r : data_t;
-    signal rd_valid_sr_n, rd_valid_sr_r  : std_logic_vector(RD_LAT-1 downto 0) := (others => '0');
-    signal rd_issue : std_logic := '0';
+    signal l_n, l_r : data_t := (others => '0');
     signal table_ok_n, table_ok_r : std_logic := '0';
     type offset_map_t is array (0 to R-1) of unsigned(u_width-1 downto 0);
     signal offset_map_n, offset_map_r : offset_map_t := (others => (others => '0'));
     signal b_n, b_r : data_t := (others => '0');
-    signal build_en_n, build_en_r : std_logic := '0';
 
     --TABLE READ SIGNALS--
     signal q_exit_n, q_exit_r : data_t := (others => '0'); 
@@ -130,7 +120,9 @@ begin
             tag_in => SE_tag_in, tag_out => SE_tag_out
         );
 
-    process(all) 
+    busy <= '1' when state /= IDLE or Lbuf_tag_out(PHASE) /= "00" or SE_tag_out(PHASE) /= "00" else '0';
+
+    process(all)
         variable q_ok_v : boolean := false;
     begin
 
@@ -140,7 +132,6 @@ begin
         out_data <= (others => '0');
         q_exit <= (others => '0');
         q_ok <= '0';
-        busy <= '0'; 
         load_ready <= '0';
         next_state <= state;
         addr_count_n <= addr_count_r;
@@ -160,11 +151,10 @@ begin
         SE_tag_in <= (others => '0');
         
         --MAP BUILDING DEFAULTS--
-        h_n <= h_r; l_n <= l_r;
+        l_n <= l_r;
         offset_map_n <= offset_map_r;
         table_ok_n <= table_ok_r;
         q_ok_n <= q_ok_r;
-        build_en_n <= build_en_r;
 
         q_ok_v := (table_ok_n = '1') and (q_entry >= l_r) and (q_entry - l_r <= R);
         q_ok_n <= '1' when q_ok_v else '0';
@@ -212,7 +202,6 @@ begin
 
         case state is
             when IDLE =>
-                busy <= '0'; 
                 case cmd is
                     when BUILD =>
                         next_state <= BUILD_CERT;
@@ -227,7 +216,6 @@ begin
                 end case;
 
             when BUILD_CERT =>
-                busy <= '1'; 
                 load_ready <= '1';
                 SE_tag_in(PHASE) <= H_PHASE;
                 addr_count_n <= addr_count_r + 1 when addr_count_r < H - 1 else addr_count_r;
@@ -244,7 +232,6 @@ begin
                 SE_x_in <= wr;
                 
             when BUILD_TABLE =>
-                busy <= '1'; 
                 load_ready <= '1';
                 SE_en <= '1';
                 SE_in_valid <= '1'; 
@@ -267,7 +254,6 @@ begin
                 end if;
 
             when REPLAY =>
-                busy <= '1'; 
 
                 Lbuf_en <= '1';
                 Lbuf_raddr <= to_unsigned(addr_count_r, L_addr_width);
@@ -300,12 +286,9 @@ begin
             else
                 state <= next_state;
                 addr_count_r <= addr_count_n;
-                rd_valid_sr_r <= rd_valid_sr_n;
                 offset_map_r <= offset_map_n;
                 table_ok_r <= table_ok_n;
-                s_r <= s_n;
                 l_r <= l_n;
-                h_r <= h_n;
                 q_exit_r <= q_exit_n;
                 q_ok_r <= q_ok_n;
                 b_r <= b_n;

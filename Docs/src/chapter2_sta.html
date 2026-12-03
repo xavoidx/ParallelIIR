@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapter 2 · When Is a Signal Ready?</title>
+<link rel="stylesheet" href="chapter.css">
+</head>
+<body>
+
+<div class="title-rule"></div>
+<h1>Chapter 2 · When Is a Signal Ready?</h1>
+<div class="subtitle">Static timing analysis from the flip-flop up: setup and hold, skew, the timing graph, constraints, and what to do when a design will not close</div>
+
+<div class="toc">
+<div><b>2.1</b> The promise of a synchronous design</div>
+<div><b>2.2</b> The flip-flop's contract</div>
+<div><b>2.3</b> The setup check: paths that are too long</div>
+<div><b>2.4</b> The hold check: paths that are too short</div>
+<div><b>2.5</b> When the clock is late: skew and jitter</div>
+<div><b>2.6</b> From one path to a whole chip: the timing graph</div>
+<div><b>2.7</b> Reading a timing report</div>
+<div><b>2.8</b> Telling the tool what you mean: constraints</div>
+<div><b>2.9</b> Exceptions: false paths and multicycle paths</div>
+<div><b>2.10</b> Closing setup: pipelining and its relatives</div>
+<div><b>2.11</b> Closing hold, and the corners</div>
+<div><b>2.12</b> What timing analysis cannot see</div>
+<div><b>2.13</b> Summary · Interview questions · Answers</div>
+</div>
+
+<p>Every digital designer learns to draw registers and the logic between them, and to trust that on each rising clock edge every register takes in a correct new value. That trust is a promise, not a law of physics. Wires and gates take time. A register sampling its input at the wrong moment does not see a slightly wrong value. It may see garbage. This chapter is about the bookkeeping that turns the promise back into a guarantee.</p>
+
+<p>The road has three stages. First, we look closely at a single flip-flop and the two rules it imposes on its input, <em>setup</em> and <em>hold</em>, and derive the two inequalities that every register-to-register path must satisfy. Second, we let the clock itself arrive late at some registers and not others, and we find out which inequality that helps and which it hurts. Third, we scale up from one path to millions. We see how a tool checks all of them in a single sweep, how to read the report it writes, how to describe a design's environment to it, and what to change when the answer is "no".</p>
+
+<p>The chapter that follows this one deals with circuits that have more than one clock. Everything there relies on what is built here, so it pays to make these ideas solid. Each new idea is tried on a small worked example with numbers you can check by hand. Read with a pencil.</p>
+
+<table>
+<caption>Table 2.1. Notation. All times are in nanoseconds unless stated.</caption>
+<tr><th>Symbol</th><th>Meaning</th></tr>
+<tr><td><var>T</var>, <var>f</var></td><td>Clock period and frequency, <var>f</var> = 1/<var>T</var>.</td></tr>
+<tr><td><var>t</var><sub>su</sub>, <var>t</var><sub>h</sub></td><td>Setup and hold time of the capturing flip-flop.</td></tr>
+<tr><td><var>t</var><sub>cq</sub></td><td>Clock-to-Q delay of the launching flip-flop. With subscripts max and min for the slowest and fastest cases.</td></tr>
+<tr><td><var>t</var><sub>pd</sub>, <var>t</var><sub>cd</sub></td><td>Propagation delay (longest, slowest path through the logic) and contamination delay (shortest, fastest path).</td></tr>
+<tr><td><var>t</var><sub>L</sub>, <var>t</var><sub>C</sub></td><td>Clock arrival time at the launching and the capturing flip-flop.</td></tr>
+<tr><td><var>δ</var></td><td>Clock skew, <var>δ</var> = <var>t</var><sub>C</sub> − <var>t</var><sub>L</sub>. Positive means the capture clock is late.</td></tr>
+<tr><td><var>t</var><sub>j</sub></td><td>Clock uncertainty: jitter plus any margin the designer adds.</td></tr>
+<tr><td><var>AT</var>, <var>RT</var></td><td>Arrival time and required time at a node of the timing graph.</td></tr>
+<tr><td>slack</td><td>Required minus arrival for setup (arrival minus required for hold). Negative slack is a violation.</td></tr>
+<tr><td>WNS, TNS</td><td>Worst negative slack, and total negative slack summed over all failing endpoints.</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 class="newpage">2.1 The promise of a synchronous design</h2>
+
+<h3>2.1.1 Registers and the logic between them</h3>
+<p>A synchronous design has only two kinds of thing in it. There are <em>registers</em>, which hold state and change only at a clock edge, and there is <em>combinational logic</em>, which computes a function of its inputs continuously and has no memory. Figure 2.1 shows the unit cell that every synchronous design is tiled from: a register launches a value, logic transforms it, and a second register captures the result.</p>
+
+<figure>
+<svg viewBox="0 0 640 170" width="600">
+  <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#333"/></marker></defs>
+  <rect x="60" y="40" width="70" height="80" rx="3" fill="#e8eefb" stroke="#2f6fd6"/>
+  <text x="95" y="70" text-anchor="middle" font-size="13">FF1</text>
+  <text x="72" y="88" font-size="11">D</text><text x="112" y="88" font-size="11">Q</text>
+  <path d="M60,104 l8,6 l-8,6" fill="none" stroke="#2f6fd6"/>
+  <text x="95" y="138" text-anchor="middle" font-size="11" fill="#555">launch</text>
+  <path d="M220,40 C200,40 195,80 220,120 L400,120 C425,80 420,40 400,40 Z" fill="#f3f4f7" stroke="#8a8fa0"/>
+  <text x="310" y="78" text-anchor="middle" font-size="13">combinational logic</text>
+  <text x="310" y="96" text-anchor="middle" font-size="11" fill="#555">delay between t_cd and t_pd</text>
+  <rect x="490" y="40" width="70" height="80" rx="3" fill="#e8eefb" stroke="#2f6fd6"/>
+  <text x="525" y="70" text-anchor="middle" font-size="13">FF2</text>
+  <text x="502" y="88" font-size="11">D</text><text x="542" y="88" font-size="11">Q</text>
+  <path d="M490,104 l8,6 l-8,6" fill="none" stroke="#2f6fd6"/>
+  <text x="525" y="138" text-anchor="middle" font-size="11" fill="#555">capture</text>
+  <line x1="130" y1="84" x2="205" y2="84" stroke="#333" marker-end="url(#ar)"/>
+  <line x1="415" y1="84" x2="486" y2="84" stroke="#333" marker-end="url(#ar)"/>
+  <line x1="20" y1="158" x2="610" y2="158" stroke="#c9822f"/>
+  <line x1="40" y1="158" x2="40" y2="110" stroke="#c9822f"/><line x1="40" y1="110" x2="56" y2="110" stroke="#c9822f" marker-end="url(#ar)"/>
+  <line x1="470" y1="158" x2="470" y2="110" stroke="#c9822f"/><line x1="470" y1="110" x2="486" y2="110" stroke="#c9822f" marker-end="url(#ar)"/>
+  <text x="20" y="152" font-size="11" fill="#c9822f">clk</text>
+  <text x="310" y="24" text-anchor="middle" font-size="11" fill="#555">one timing path: FF1.clk → FF1.Q → logic → FF2.D</text>
+</svg>
+<figcaption><b>Figure 2.1.</b> The unit cell of synchronous design. On one clock edge FF1 launches a new value; it travels through the logic; on the <em>next</em> edge FF2 captures it. Timing analysis asks whether the value arrives in time, and whether it arrives too early.</figcaption>
+</figure>
+
+<p>Here is the same cell in VHDL. Nothing in the code mentions time. The rising edge is a point event, and the addition and comparison happen "instantly" between edges.</p>
+
+<pre><code><span class="kw">architecture</span> rtl <span class="kw">of</span> cell <span class="kw">is</span>
+    <span class="kw">signal</span> a_r, b_r : unsigned(15 <span class="kw">downto</span> 0);   <span class="cm">-- launching registers</span>
+    <span class="kw">signal</span> hit_r    : std_logic;               <span class="cm">-- capturing register</span>
+<span class="kw">begin</span>
+    <span class="kw">process</span>(clk) <span class="kw">begin</span>
+        <span class="kw">if</span> rising_edge(clk) <span class="kw">then</span>
+            a_r <= a_in;
+            b_r <= b_in;
+            <span class="cm">-- everything to the right of "<=" is combinational logic</span>
+            <span class="kw">if</span> a_r + b_r > LIMIT <span class="kw">then</span> hit_r <= '1'; <span class="kw">else</span> hit_r <= '0'; <span class="kw">end if</span>;
+        <span class="kw">end if</span>;
+    <span class="kw">end process</span>;
+<span class="kw">end architecture</span>;</code></pre>
+<p class="listing-cap"><b>Listing 2.1.</b> A register-to-register path. The adder and comparator sit between <code>a_r</code>/<code>b_r</code> and <code>hit_r</code>. In simulation they take zero time; in silicon they take a few nanoseconds.</p>
+
+<p>That zero-time view is the <em>synchronous abstraction</em>. It lets us reason about a design one clock cycle at a time, as a sequence of states, instead of as a tangle of analog waveforms. The abstraction is enormously powerful, and it is also conditional. It holds only if every register sees a stable, correct input at the moment it samples. Our job is to state that condition precisely and check it.</p>
+
+<h3>2.1.2 Why not just simulate?</h3>
+<p>One way to check timing is a gate-level simulation with real delays: annotate every gate and wire with its delay, apply inputs, and watch for late signals. This works, but only for the inputs you thought to apply. The slowest path through a 32-bit adder is exercised only when a carry ripples all the way across, and an input pattern that happens not to trigger it hides the problem. To be sure by simulation, you would need every input pattern in every state, which is hopeless.</p>
+
+<p><em>Static</em> timing analysis takes the opposite approach. It ignores the logic function entirely and asks a structural question: over every path that a signal <em>could</em> take, what is the longest delay and what is the shortest? If even the worst structural path meets the requirement, no input pattern can break it. The cost is some pessimism, since a path that exists in the netlist may never actually be used (we return to this in Section 2.9). The benefit is a guarantee, computed in time roughly proportional to the size of the design.</p>
+
+<!-- ============================================================ -->
+<h2>2.2 The flip-flop's contract</h2>
+
+<h3>2.2.1 Setup and hold</h3>
+<p>An edge-triggered flip-flop is usually built as two latches in series, a master and a slave. While the clock is low the master is transparent and follows <var>D</var>. At the rising edge the master closes, holding whatever it had, and the slave opens to pass that value to <var>Q</var>. The critical moment is the master closing. Inside, the master is a pair of cross-coupled inverters that must "decide" on the value it had just before closing. For that decision to be clean, <var>D</var> must have been stable for a little while before the edge and must stay stable for a little while after. These two windows are the flip-flop's contract with the outside world:</p>
+<ul>
+<li><b>Setup time <var>t</var><sub>su</sub>:</b> <var>D</var> must be stable at least <var>t</var><sub>su</sub> <em>before</em> the clock edge.</li>
+<li><b>Hold time <var>t</var><sub>h</sub>:</b> <var>D</var> must stay stable at least <var>t</var><sub>h</sub> <em>after</em> the clock edge.</li>
+</ul>
+<p>Together they define a forbidden window around each edge, of total width <var>t</var><sub>su</sub> + <var>t</var><sub>h</sub>, in which <var>D</var> must not change. Either number can be negative in a datasheet; a negative hold time simply means the window ends before the edge. Only the sum has to be positive.</p>
+
+<p>The flip-flop makes a promise in return:</p>
+<ul>
+<li><b>Clock-to-Q <var>t</var><sub>cq</sub>:</b> if the contract was honoured, <var>Q</var> shows the new value no later than <var>t</var><sub>cq,max</sub> after the edge, and the old value stays on <var>Q</var> for at least <var>t</var><sub>cq,min</sub> after the edge.</li>
+</ul>
+
+<div class="box note">
+<p><span class="lead">What happens if the contract is broken?</span> It is tempting to think the flip-flop just captures the "wrong" bit. Sometimes it does. But if <var>D</var> changes right inside the window, the cross-coupled pair can be left balanced near its midpoint, an unstable equilibrium like a ball resting on a hilltop. It will eventually fall to 0 or 1, but how long that takes is unbounded in principle. During that time <var>Q</var> may sit at an invalid voltage, or oscillate, and different gates downstream may read it differently. This is <em>metastability</em>. In a single-clock design, timing analysis guarantees it never happens. The next chapter is about designs where it cannot be prevented, only managed.</p>
+</div>
+
+<h3>2.2.2 Two delays per logic block</h3>
+<p>Logic has a range of delays too. Its <em>propagation delay</em> <var>t</var><sub>pd</sub> is the longest time from any input change to the output being final. Its <em>contamination delay</em> <var>t</var><sub>cd</sub> is the shortest time from any input change to the output <em>starting</em> to change. Between those two times, the output is in transit and may glitch.</p>
+
+<p>Now look at Figure 2.1 through these two numbers. After the launch edge, FF1's output starts to change no earlier than <var>t</var><sub>cq,min</sub>, and the change reaches FF2 no earlier than <var>t</var><sub>cq,min</sub> + <var>t</var><sub>cd</sub>. The output of the logic is final no later than <var>t</var><sub>cq,max</sub> + <var>t</var><sub>pd</sub>. So FF2's input is unreliable during the interval</p>
+
+<div class="eq"><span class="body">[ <var>t</var><sub>cq,min</sub> + <var>t</var><sub>cd</sub> ,&nbsp; <var>t</var><sub>cq,max</sub> + <var>t</var><sub>pd</sub> ] after each launch edge.</span><span class="num">(2.1)</span></div>
+
+<p>The whole of timing analysis comes down to one picture: this unreliable interval must not overlap FF2's forbidden window. The interval has two ends, so there are two checks. The late end must not intrude on the window before the <em>next</em> edge, which is the setup check. The early end must not intrude on the window just after the <em>same</em> edge, which is the hold check.</p>
+
+<!-- ============================================================ -->
+<h2>2.3 The setup check: paths that are too long</h2>
+
+<h3>2.3.1 The inequality</h3>
+<p>Take the launch edge at time 0. The next edge, the one at which FF2 should capture this value, is at <var>T</var>. FF2 needs <var>D</var> stable from <var>T</var> − <var>t</var><sub>su</sub>. The data is final at <var>t</var><sub>cq,max</sub> + <var>t</var><sub>pd</sub>. So we need</p>
+
+<div class="eq"><span class="body"><var>t</var><sub>cq,max</sub> + <var>t</var><sub>pd</sub> + <var>t</var><sub>su</sub> ≤ <var>T</var>.</span><span class="num">(2.2)</span></div>
+
+<figure>
+<svg viewBox="0 0 640 210" width="610">
+  <defs><marker id="ar2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#333"/></marker></defs>
+  <text x="10" y="40" font-size="12">clk</text>
+  <path d="M60,50 L80,50 L80,20 L230,20 L230,50 L380,50 L380,20 L530,20 L530,50 L600,50" fill="none" stroke="#c9822f" stroke-width="1.5"/>
+  <text x="10" y="95" font-size="12">FF1.Q</text>
+  <path d="M60,80 L122,80 L132,100 L600,100 M60,100 L122,100 L132,80 L600,80" fill="none" stroke="#333"/>
+  <text x="10" y="150" font-size="12">FF2.D</text>
+  <path d="M60,135 L150,135 M60,155 L150,155" stroke="#333"/>
+  <rect x="150" y="135" width="160" height="20" fill="#ddd" stroke="#999"/>
+  <text x="230" y="149" text-anchor="middle" font-size="10">in transit (may glitch)</text>
+  <path d="M310,135 L600,135 M310,155 L600,155" stroke="#333"/>
+  <rect x="350" y="125" width="30" height="40" fill="#f7d9b0" opacity="0.7"/>
+  <text x="365" y="180" text-anchor="middle" font-size="10">t_su</text>
+  <line x1="80" y1="60" x2="80" y2="200" stroke="#aaa" stroke-dasharray="3,3"/>
+  <line x1="380" y1="60" x2="380" y2="200" stroke="#aaa" stroke-dasharray="3,3"/>
+  <text x="80" y="210" text-anchor="middle" font-size="11">0 (launch)</text>
+  <text x="380" y="210" text-anchor="middle" font-size="11">T (capture)</text>
+  <line x1="80" y1="115" x2="127" y2="115" stroke="#2f6fd6" marker-end="url(#ar2)"/><text x="100" y="112" text-anchor="middle" font-size="10" fill="#2f6fd6">t_cq</text>
+  <line x1="130" y1="170" x2="308" y2="170" stroke="#2f6fd6" marker-end="url(#ar2)"/><text x="220" y="185" text-anchor="middle" font-size="10" fill="#2f6fd6">t_pd</text>
+  <line x1="312" y1="195" x2="348" y2="195" stroke="#4f9a5b" marker-end="url(#ar2)"/><text x="330" y="192" text-anchor="middle" font-size="10" fill="#4f9a5b">slack</text>
+</svg>
+<figcaption><b>Figure 2.2.</b> The setup check. The value launched at 0 must be settled at FF2 before the setup window of the edge at <var>T</var> opens. The gap left over is the setup slack.</figcaption>
+</figure>
+
+<p>Read (2.2) as a budget. The clock period is a fixed amount of time, and three things spend it: the launching register, the logic, and the capturing register. Whatever is left over is the <em>slack</em>:</p>
+
+<div class="eq"><span class="body">slack<sub>setup</sub> = <var>T</var> − (<var>t</var><sub>cq,max</sub> + <var>t</var><sub>pd</sub> + <var>t</var><sub>su</sub>).</span><span class="num">(2.3)</span></div>
+
+<p>Positive slack means the path meets timing with that much to spare. Negative slack means the path fails, and its magnitude is how much faster the path must become, or how much longer the period must be. Setting the slack to zero gives the fastest clock this path allows:</p>
+
+<div class="eq"><span class="body"><var>f</var><sub>max</sub> = 1 / (<var>t</var><sub>cq,max</sub> + <var>t</var><sub>pd</sub> + <var>t</var><sub>su</sub>).</span><span class="num">(2.4)</span></div>
+
+<p>A design has many paths, and the clock must satisfy all of them, so the design's <var>f</var><sub>max</sub> is set by the path with the largest delay. That path is the <em>critical path</em>.</p>
+
+<div class="box example">
+<p><span class="lead">Example 2.1 — A setup budget.</span> A path has <var>t</var><sub>cq,max</sub> = 0.5, an adder with <var>t</var><sub>pd</sub> = 2.1, a comparator with <var>t</var><sub>pd</sub> = 0.8, and <var>t</var><sub>su</sub> = 0.3. The target clock is 250 MHz, so <var>T</var> = 4.0.</p>
+<p><em>Arrival.</em> 0.5 + 2.1 + 0.8 = 3.4. <em>Required.</em> <var>T</var> − <var>t</var><sub>su</sub> = 3.7. <em>Slack.</em> 3.7 − 3.4 = +0.3. The path passes.</p>
+<p><em>Fastest clock.</em> 1/(0.5 + 2.9 + 0.3) = 1/3.7 ns ≈ 270 MHz. If the target were 300 MHz (<var>T</var> = 3.33), the slack would be 3.03 − 3.4 = −0.37: the logic would need to lose 0.37 ns.</p>
+</div>
+
+<h3>2.3.2 Where the budget goes on an FPGA</h3>
+<p>On an ASIC, <var>t</var><sub>pd</sub> is mostly gate delay. On an FPGA, the logic lives in lookup tables (LUTs) joined by a programmable routing fabric, and the routing is made of switches and wire segments that are much slower than a metal wire. It is normal for half or more of a path's delay to be routing. That has a practical consequence: the number of LUT levels on a path is only a rough guide to its delay, because two levels placed far apart can be slower than five levels packed together. It is also why the same design can gain or lose a few hundred picoseconds between runs of the placer.</p>
+
+<!-- ============================================================ -->
+<h2>2.4 The hold check: paths that are too short</h2>
+
+<h3>2.4.1 The race</h3>
+<p>The setup check worried about the data arriving too late for the next edge. The hold check worries about the data arriving too <em>early</em>, so early that it corrupts the capture at the current edge.</p>
+<p>Consider the edge at time 0 again. It does two things at once. FF2 captures the value that was launched one cycle ago. FF1 launches a new value. FF2 must keep seeing the <em>old</em> value until <var>t</var><sub>h</sub> after the edge. But the new value from FF1 is already on its way, and it can reach FF2 as early as <var>t</var><sub>cq,min</sub> + <var>t</var><sub>cd</sub>. So we need</p>
+
+<div class="eq"><span class="body"><var>t</var><sub>cq,min</sub> + <var>t</var><sub>cd</sub> ≥ <var>t</var><sub>h</sub>,&nbsp;&nbsp;&nbsp; slack<sub>hold</sub> = (<var>t</var><sub>cq,min</sub> + <var>t</var><sub>cd</sub>) − <var>t</var><sub>h</sub>.</span><span class="num">(2.5)</span></div>
+
+<p>It is a race between the new data and the old capture. And there is something striking about (2.5): <b>the clock period does not appear in it.</b> Both events happen on the same edge, so the time between edges is irrelevant.</p>
+
+<div class="box warn">
+<p><span class="lead">Why that matters.</span> A setup violation is a speed problem. Slow the clock and it goes away, so a chip with a setup failure can still be sold as a slower part. A hold violation is a correctness problem at every frequency. If a fabricated chip has one, no clock setting will fix it; the silicon is broken. That is why designers say "setup is a performance problem, hold is a functional problem".</p>
+</div>
+
+<h3>2.4.2 The most dangerous path is the shortest</h3>
+<p>Which paths are at risk? The ones with the least logic. The extreme case is a shift register, where <var>Q</var> of one flop is wired straight to <var>D</var> of the next with <var>t</var><sub>cd</sub> close to zero:</p>
+
+<pre><code><span class="kw">process</span>(clk) <span class="kw">begin</span>
+    <span class="kw">if</span> rising_edge(clk) <span class="kw">then</span>
+        sh <= sh(sh'high-1 <span class="kw">downto</span> 0) & din;   <span class="cm">-- each bit feeds the next with no logic between</span>
+    <span class="kw">end if</span>;
+<span class="kw">end process</span>;</code></pre>
+<p class="listing-cap"><b>Listing 2.2.</b> A shift register: the classic hold-critical structure. Its setup slack is huge, and its hold slack is as small as it can be.</p>
+
+<p>With no logic, (2.5) reduces to <var>t</var><sub>cq,min</sub> ≥ <var>t</var><sub>h</sub>. Flip-flops are designed so that this holds when both share an ideal clock. Each flop's output is slower to change than its own hold window is long, so a chain of identical flops is safe by construction. The danger begins when the clock does not arrive everywhere at once.</p>
+
+<!-- ============================================================ -->
+<h2>2.5 When the clock is late: skew and jitter</h2>
+
+<h3>2.5.1 Skew</h3>
+<p>So far we assumed the edge reaches FF1 and FF2 at the same instant. In reality the clock is a signal like any other. It leaves a source (a pin or a PLL), passes through a tree of buffers, and arrives at each flop after some <em>latency</em>. Let the edge arrive at <var>t</var><sub>L</sub> at the launching flop and <var>t</var><sub>C</sub> at the capturing flop. Their difference is the <em>skew</em> of this path:</p>
+
+<div class="eq"><span class="body"><var>δ</var> = <var>t</var><sub>C</sub> − <var>t</var><sub>L</sub>.</span><span class="num">(2.6)</span></div>
+
+<p>Redo the two checks with all times measured from the clock source. For setup, the data leaves at <var>t</var><sub>L</sub> + <var>t</var><sub>cq</sub>, and the deadline is the next capture edge, <var>T</var> + <var>t</var><sub>C</sub>, minus <var>t</var><sub>su</sub>. For hold, the earliest new data arrives at <var>t</var><sub>L</sub> + <var>t</var><sub>cq,min</sub> + <var>t</var><sub>cd</sub>, and it must not come before the current capture edge at <var>t</var><sub>C</sub> plus <var>t</var><sub>h</sub>. Subtracting <var>t</var><sub>L</sub> from both sides of each:</p>
+
+<div class="eq"><span class="body">setup:&nbsp; <var>t</var><sub>cq,max</sub> + <var>t</var><sub>pd</sub> + <var>t</var><sub>su</sub> ≤ <var>T</var> + <var>δ</var></span><span class="num">(2.7)</span></div>
+<div class="eq"><span class="body">hold:&nbsp; <var>t</var><sub>cq,min</sub> + <var>t</var><sub>cd</sub> ≥ <var>t</var><sub>h</sub> + <var>δ</var></span><span class="num">(2.8)</span></div>
+
+<p>The same <var>δ</var> appears in both, on opposite sides. A late capture clock (<var>δ</var> &gt; 0) gives the data more time to arrive, which helps setup, but it also keeps FF2's hold window open later, giving the next value more chance to race in, which hurts hold. Negative skew does the reverse. <b>Skew moves margin between setup and hold; it never creates margin for both.</b></p>
+
+<figure>
+<svg viewBox="0 0 640 190" width="600">
+  <defs><marker id="ar3" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#333"/></marker></defs>
+  <text x="10" y="38" font-size="12">clk @ FF1</text>
+  <path d="M90,45 L120,45 L120,20 L300,20 L300,45 L480,45 L480,20 L600,20" fill="none" stroke="#c9822f" stroke-width="1.5"/>
+  <text x="10" y="88" font-size="12">clk @ FF2</text>
+  <path d="M90,95 L160,95 L160,70 L340,70 L340,95 L520,95 L520,70 L600,70" fill="none" stroke="#c9822f" stroke-width="1.5"/>
+  <line x1="120" y1="50" x2="120" y2="180" stroke="#aaa" stroke-dasharray="3,3"/>
+  <line x1="160" y1="100" x2="160" y2="180" stroke="#aaa" stroke-dasharray="3,3"/>
+  <line x1="122" y1="110" x2="157" y2="110" stroke="#2f6fd6" marker-end="url(#ar3)"/>
+  <text x="140" y="125" text-anchor="middle" font-size="11" fill="#2f6fd6">δ</text>
+  <rect x="160" y="140" width="22" height="18" fill="#f7d9b0"/>
+  <text x="171" y="172" text-anchor="middle" font-size="10">t_h</text>
+  <path d="M120,150 L130,150" stroke="#333"/>
+  <line x1="122" y1="150" x2="150" y2="150" stroke="#c0392b" marker-end="url(#ar3)"/>
+  <text x="250" y="148" font-size="10.5" fill="#c0392b">new data from FF1 (t_cq,min + t_cd)</text>
+  <text x="250" y="163" font-size="10.5" fill="#c0392b">arrives before FF2's hold window closes</text>
+  <line x1="480" y1="50" x2="480" y2="180" stroke="#aaa" stroke-dasharray="3,3"/>
+  <line x1="520" y1="100" x2="520" y2="180" stroke="#aaa" stroke-dasharray="3,3"/>
+  <text x="500" y="135" text-anchor="middle" font-size="10.5" fill="#4f9a5b">setup deadline</text>
+  <text x="500" y="148" text-anchor="middle" font-size="10.5" fill="#4f9a5b">moves later by δ</text>
+</svg>
+<figcaption><b>Figure 2.3.</b> Positive skew: the capture clock arrives <var>δ</var> late. The next setup deadline moves later (good for setup), and the current hold window also moves later, so data launched at FF1's edge can slip into it (bad for hold).</figcaption>
+</figure>
+
+<div class="box example">
+<p><span class="lead">Example 2.2 — A shift register that breaks.</span> Two flops in a shift register (<var>t</var><sub>cd</sub> = 0) have <var>t</var><sub>cq,min</sub> = 0.35 and <var>t</var><sub>h</sub> = 0.1. With no skew, the hold slack is 0.35 − 0.1 = +0.25.</p>
+<p>Now suppose the clock reaches the second flop 0.2 later than the first. By (2.8) the hold slack is 0.35 − (0.1 + 0.2) = +0.05. Still passing, narrowly. At <var>δ</var> = 0.4 it is 0.35 − 0.5 = −0.15, and the second flop captures the value the first one just launched. The shift register skips a stage, at every clock frequency.</p>
+<p>Notice that the same skew <em>improved</em> the setup slack of this path by 0.4. Setup slack was never its problem.</p>
+</div>
+
+<div class="box note">
+<p><span class="lead">Can skew be useful?</span> Yes. If one stage of a pipeline is too slow and the next is fast, delaying the clock to the register between them lends time from the fast stage to the slow one. ASIC flows do this deliberately ("useful skew"). It is the same arithmetic as (2.7) and (2.8): the slow path gains <var>δ</var> of setup time, and the following path loses the same amount. On an FPGA the clock network is fixed and balanced, so skew between nearby flops is small and is mostly something to account for rather than to use.</p>
+</div>
+
+<h3>2.5.2 Jitter and uncertainty</h3>
+<p>Skew is a fixed difference in <em>where</em> the edge arrives. <em>Jitter</em> is variation in <em>when</em> it arrives, from one cycle to the next. Oscillator phase noise, PLL noise and supply noise all move each edge by a few tens of picoseconds. For the setup check, the worst case is a period that comes out short: the launch edge is late and the capture edge is early. So jitter subtracts directly from the budget.</p>
+<p>For the hold check, launch and capture use the <em>same</em> edge. Whatever happened to that edge happened to both flops, so cycle-to-cycle jitter cancels. Tools collect jitter and any extra safety margin into a single number, the <em>clock uncertainty</em> <var>t</var><sub>j</sub>, and the complete setup check becomes</p>
+
+<div class="eq"><span class="body"><var>t</var><sub>cq,max</sub> + <var>t</var><sub>pd</sub> + <var>t</var><sub>su</sub> ≤ <var>T</var> + <var>δ</var> − <var>t</var><sub>j</sub>.</span><span class="num">(2.9)</span></div>
+
+<p>This is the inequality a timing tool evaluates for every path. Everything else in this chapter is about evaluating it efficiently, feeding it the right numbers, and making it true.</p>
+
+<!-- ============================================================ -->
+<h2>2.6 From one path to a whole chip: the timing graph</h2>
+
+<h3>2.6.1 Too many paths</h3>
+<p>A path is one route from a launch point to a capture point. Their number grows explosively. Each input of a gate doubles the number of paths through it, so a 32-bit adder alone has thousands of distinct paths from its inputs to its outputs, and a large design has more paths than can be listed. Checking (2.9) for each path separately is not an option.</p>
+<p>The way out is to notice that we do not care about every path. We only care, for each endpoint, about the <em>latest</em> arrival over all paths that reach it. And "latest arrival" can be computed one node at a time.</p>
+
+<h3>2.6.2 Arrival times, forward</h3>
+<p>Turn the netlist into a directed graph. Nodes are pins; edges are gate delays (input to output) and wire delays (driver to load). Launch points are flop clock pins and input ports; capture points are flop <var>D</var> pins and output ports. The graph has no cycles, because every loop in a synchronous design passes through a register, and registers break the graph at their clock pins.</p>
+<p>Give every launch point an arrival time (for a flop, its clock arrival plus <var>t</var><sub>cq</sub>). Then visit the nodes in topological order and set</p>
+
+<div class="eq"><span class="body"><var>AT</var>(<var>v</var>) = max over inputs <var>u</var> of [ <var>AT</var>(<var>u</var>) + delay(<var>u</var>→<var>v</var>) ].</span><span class="num">(2.10)</span></div>
+
+<p>A node's arrival time is the latest moment any signal can still be changing there. It is computed once per node and once per edge, however many paths pass through.</p>
+
+<h3>2.6.3 Required times, backward</h3>
+<p>Now do the mirror image. Each capture point has a <em>required time</em>, the latest arrival that still meets (2.9): <var>T</var> + <var>δ</var> − <var>t</var><sub>j</sub> − <var>t</var><sub>su</sub>, measured from the launch edge. Walk the graph backward and set</p>
+
+<div class="eq"><span class="body"><var>RT</var>(<var>u</var>) = min over outputs <var>v</var> of [ <var>RT</var>(<var>v</var>) − delay(<var>u</var>→<var>v</var>) ].</span><span class="num">(2.11)</span></div>
+
+<p>A node's required time is the latest a signal may settle there and still reach <em>every</em> capture point it feeds in time. The minimum is taken because the strictest consumer sets the deadline. Finally,</p>
+
+<div class="eq"><span class="body">slack(<var>v</var>) = <var>RT</var>(<var>v</var>) − <var>AT</var>(<var>v</var>).</span><span class="num">(2.12)</span></div>
+
+<figure>
+<svg viewBox="0 0 640 250" width="610">
+  <defs><marker id="ar4" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#555"/></marker></defs>
+  <g font-size="11">
+  <rect x="20" y="30" width="56" height="30" rx="3" fill="#e8eefb" stroke="#2f6fd6"/><text x="48" y="50" text-anchor="middle">A</text>
+  <rect x="20" y="110" width="56" height="30" rx="3" fill="#e8eefb" stroke="#2f6fd6"/><text x="48" y="130" text-anchor="middle">B</text>
+  <rect x="20" y="190" width="56" height="30" rx="3" fill="#e8eefb" stroke="#2f6fd6"/><text x="48" y="210" text-anchor="middle">C</text>
+  <circle cx="200" cy="70" r="22" fill="#f3f4f7" stroke="#8a8fa0"/><text x="200" y="74" text-anchor="middle">G1</text>
+  <circle cx="200" cy="175" r="22" fill="#f3f4f7" stroke="#c0392b" stroke-width="2"/><text x="200" y="179" text-anchor="middle">G2</text>
+  <circle cx="370" cy="100" r="22" fill="#f3f4f7" stroke="#8a8fa0"/><text x="370" y="104" text-anchor="middle">G3</text>
+  <circle cx="370" cy="200" r="22" fill="#f3f4f7" stroke="#c0392b" stroke-width="2"/><text x="370" y="204" text-anchor="middle">G4</text>
+  <rect x="540" y="85" width="56" height="30" rx="3" fill="#e8eefb" stroke="#2f6fd6"/><text x="568" y="105" text-anchor="middle">X</text>
+  <rect x="540" y="185" width="56" height="30" rx="3" fill="#e8eefb" stroke="#c0392b" stroke-width="2"/><text x="568" y="205" text-anchor="middle">Y</text>
+  <line x1="76" y1="45" x2="178" y2="65" stroke="#555" marker-end="url(#ar4)"/>
+  <line x1="76" y1="125" x2="180" y2="80" stroke="#555" marker-end="url(#ar4)"/>
+  <line x1="76" y1="125" x2="178" y2="168" stroke="#c0392b" stroke-width="1.6" marker-end="url(#ar4)"/>
+  <line x1="76" y1="205" x2="178" y2="180" stroke="#c0392b" stroke-width="1.6" marker-end="url(#ar4)"/>
+  <line x1="222" y1="72" x2="348" y2="96" stroke="#555" marker-end="url(#ar4)"/>
+  <line x1="222" y1="170" x2="350" y2="110" stroke="#555" marker-end="url(#ar4)"/>
+  <line x1="222" y1="180" x2="348" y2="197" stroke="#c0392b" stroke-width="1.6" marker-end="url(#ar4)"/>
+  <line x1="392" y1="100" x2="538" y2="100" stroke="#555" marker-end="url(#ar4)"/>
+  <line x1="392" y1="200" x2="538" y2="200" stroke="#c0392b" stroke-width="1.6" marker-end="url(#ar4)"/>
+  <text x="200" y="40" text-anchor="middle" fill="#555">d = 1.0</text>
+  <text x="200" y="240" text-anchor="middle" fill="#555">d = 0.6</text>
+  <text x="370" y="70" text-anchor="middle" fill="#555">d = 0.8</text>
+  <text x="370" y="240" text-anchor="middle" fill="#555">d = 1.5</text>
+  <text x="48" y="20" text-anchor="middle" fill="#2f6fd6">AT 0.5</text>
+  <text x="250" y="58" fill="#2f6fd6">AT 1.5 · RT 1.9</text>
+  <text x="200" y="214" text-anchor="middle" fill="#c0392b">AT 1.1 · RT 1.2</text>
+  <text x="400" y="85" fill="#2f6fd6">AT 2.3 · RT 2.7</text>
+  <text x="410" y="185" fill="#c0392b">AT 2.6 · RT 2.7</text>
+  <text x="568" y="76" text-anchor="middle">slack 0.4</text>
+  <text x="568" y="234" text-anchor="middle" fill="#c0392b">slack 0.1</text>
+  </g>
+</svg>
+<figcaption><b>Figure 2.4.</b> A small timing graph. Flops A, B, C launch at <var>AT</var> = 0.5; flops X and Y capture. Gate delays <var>d</var> are written beside each gate (wire delays are folded in). The critical path B → G2 → G4 → Y is drawn in red. Every node on it has the same, smallest slack.</figcaption>
+</figure>
+
+<div class="box example">
+<p><span class="lead">Example 2.3 — Arrival, required, slack.</span> In Figure 2.4, <var>T</var> = 3.0, <var>t</var><sub>su</sub> = 0.3, no skew or uncertainty, and every launch flop has <var>t</var><sub>cq</sub> = 0.5. So every launch point starts at <var>AT</var> = 0.5 and every capture point needs data by <var>RT</var> = 3.0 − 0.3 = 2.7.</p>
+<p><em>Forward pass.</em> G1 = max(0.5, 0.5) + 1.0 = 1.5. G2 = max(0.5, 0.5) + 0.6 = 1.1. G3 = max(1.5, 1.1) + 0.8 = 2.3. G4 = 1.1 + 1.5 = 2.6.</p>
+<p><em>Backward pass.</em> G3 and G4 feed X and Y directly, so both have <var>RT</var> = 2.7. G1 feeds only G3: <var>RT</var> = 2.7 − 0.8 = 1.9. G2 feeds both G3 and G4: <var>RT</var> = min(2.7 − 0.8, 2.7 − 1.5) = min(1.9, 1.2) = 1.2. Going back to the flops: A needs 1.9 − 1.0 = 0.9, and B and C need min(0.9, 1.2 − 0.6) = 0.6.</p>
+<p><em>Slack.</em> X: 2.7 − 2.3 = 0.4. Y: 2.7 − 2.6 = 0.1. G2: 1.2 − 1.1 = 0.1. B: 0.6 − 0.5 = 0.1. A: 0.9 − 0.5 = 0.4.</p>
+<p>The minimum slack, 0.1, appears on every node of the path B (or C) → G2 → G4 → Y. That is the critical path, found without listing a single path explicitly. Notice also that G2 has slack 0.1 even though the path G2 → G3 → X has plenty of margin: a node's slack is that of the worst path through it.</p>
+</div>
+
+<p>Two passes over the graph, each touching every edge once: the cost of STA is linear in the size of the design. That is the whole reason it is practical on chips with billions of transistors. The hold check works the same way with every max replaced by min and every min by max. It computes the <em>earliest</em> arrivals and compares them against the hold requirement.</p>
+
+<h3>2.6.4 Four kinds of path</h3>
+<p>Launch and capture points are flops or ports, which gives four kinds of path:</p>
+<table>
+<caption>Table 2.2. Path groups. Only register-to-register paths are fully known to the tool; the others need you to describe the outside world (Section 2.8).</caption>
+<tr><th>From</th><th>To</th><th>Name</th><th>What the tool needs from you</th></tr>
+<tr><td>Flop</td><td>Flop</td><td>reg-to-reg</td><td>Only the clock period.</td></tr>
+<tr><td>Input port</td><td>Flop</td><td>input path</td><td>When the data arrives at the pin (input delay).</td></tr>
+<tr><td>Flop</td><td>Output port</td><td>output path</td><td>When the external receiver needs it (output delay).</td></tr>
+<tr><td>Input port</td><td>Output port</td><td>feed-through</td><td>Both. Best avoided: register every interface.</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2>2.7 Reading a timing report</h2>
+
+<p>A timing tool writes its result as a report: a list of the worst paths, each broken down hop by hop. Reports look intimidating, but they are nothing more than Example 2.1 written out in full. Here is a typical setup report for one path, in a generic format close to what Vivado and Quartus produce.</p>
+
+<pre><code>Slack (MET) :  0.338 ns   (required time - arrival time)
+  Source:       a_reg[3]/C       (rising edge-triggered cell, clocked by clk)
+  Destination:  acc_reg[15]/D    (rising edge-triggered cell, clocked by clk)
+  Path Group:   clk        Path Type: Setup (Max at Slow Process Corner)
+  Requirement:  4.000 ns   (clk rise@4.000ns - clk rise@0.000ns)
+
+    Delay   Type          Location / Element                 Arrival
+  -------  ------------  ---------------------------------  --------
+    0.000                clock clk rise edge                   0.000
+    0.450  clock net     (launch clock latency)                0.450
+    0.380  FDRE  C->Q    a_reg[3]                              0.830
+    0.612  net (fo=4)    a_reg[3] -> add_lut[3]                1.442
+    0.124  LUT2  I0->O   add_lut[3]                            1.566
+    0.480  net (fo=1)    -> carry4_0/S[3]                      2.046
+    0.860  CARRY4 S->CO  carry chain, 4 cells                  2.906
+    0.530  net (fo=2)    -> sat_lut                            3.436
+    0.124  LUT4  I2->O   sat_lut                               3.560
+    0.352  net (fo=1)    -> acc_reg[15]/D                      3.912
+                         data arrival time                     3.912
+
+    4.000                clock clk rise edge                   4.000
+    0.420  clock net     (capture clock latency)               4.420
+   -0.060                clock uncertainty                     4.360
+   -0.110  FDRE  Setup   acc_reg[15]                           4.250
+                         data required time                    4.250
+  ----------------------------------------------------------------------
+                         slack                                 0.338</code></pre>
+<p class="listing-cap"><b>Listing 2.3.</b> An annotated setup path. The upper half computes the arrival time; the lower half the required time.</p>
+
+<p>Read it from the top, and every term of (2.9) is there:</p>
+<ul>
+<li>The <b>launch clock latency</b> (0.450) is <var>t</var><sub>L</sub>, and the <b>capture clock latency</b> (0.420) is <var>t</var><sub>C</sub>. Their difference is the skew, <var>δ</var> = −0.030. The capture clock is slightly early, which costs this path 30 ps.</li>
+<li><b>C→Q</b> (0.380) is <var>t</var><sub>cq</sub>.</li>
+<li>Everything from the first net to the last is <var>t</var><sub>pd</sub>. Separate it into cells and nets: the logic cells add 0.124 + 0.860 + 0.124 = 1.108, and the nets add 0.612 + 0.480 + 0.530 + 0.352 = 1.974. Routing is 64% of this path's delay, typical for an FPGA.</li>
+<li><b>Clock uncertainty</b> (0.060) is <var>t</var><sub>j</sub>, and <b>Setup</b> (0.110) is <var>t</var><sub>su</sub>.</li>
+</ul>
+
+<p>Three things in the report deserve habits of their own. First, the <b>fanout</b> (<code>fo=4</code>) of each net: a net driving many loads is slow, and a high-fanout net on a critical path is often the cheapest thing to fix (Section 2.10). Second, the <b>process corner</b> in the header: setup is checked at the slow corner, and the numbers are pessimistic on purpose (Section 2.11). Third, the <b>source and destination names</b>: they tell you where in your VHDL the path lives. Learning to map <code>a_reg[3]</code> and <code>acc_reg[15]</code> back to the signals you wrote is most of the skill of timing closure.</p>
+
+<p>A tool summarizes a whole design with two numbers. <b>WNS</b>, the worst negative slack, is the slack of the single worst path. <b>TNS</b>, the total negative slack, is the sum of the negative slacks of all failing endpoints. A design with WNS = −0.4 and TNS = −0.4 has one bad path. A design with WNS = −0.4 and TNS = −350 has a problem everywhere, and no local fix will save it; the clock target or the architecture has to change.</p>
+
+<!-- ============================================================ -->
+<h2>2.8 Telling the tool what you mean: constraints</h2>
+
+<h3>2.8.1 The tool knows nothing you have not told it</h3>
+<p>A netlist contains gates and wires. It does not contain your intentions. It does not know that <code>clk</code> runs at 250 MHz, that the data on pin <code>adc_d[11:0]</code> arrives 3 ns after the board's clock edge, or that two registers are written once at power-up and never again. You supply that knowledge as <em>constraints</em>, almost universally in the Synopsys Design Constraints (SDC) format or a dialect of it (Xilinx calls its version XDC).</p>
+
+<div class="box warn">
+<p><span class="lead">An unconstrained path always passes.</span> If a path has no clock or no input delay attached, the tool has no requirement to check it against, and it reports nothing. A design with missing constraints shows zero violations and then fails on the bench. Always read the "unconstrained paths" section of the report, and treat anything listed there as a bug until you understand it.</p>
+</div>
+
+<h3>2.8.2 Clocks</h3>
+<p>The first and most important constraint defines each clock: where it enters and what its period is.</p>
+<pre><code>create_clock -name clk -period 4.000 [get_ports clk_in]      ;# 250 MHz, 50% duty cycle
+set_clock_uncertainty 0.060 [get_clocks clk]                ;# jitter + margin</code></pre>
+<p>Clocks made by a PLL or MMCM inside the FPGA are normally derived by the tool automatically from the PLL settings. Clocks made any other way, for example by dividing in logic, need a <code>create_generated_clock</code>. The next chapter explains why you should avoid making them that way at all.</p>
+
+<h3>2.8.3 Input and output delays</h3>
+<p>For an input path, only part of the period is yours. The external chip that drives the pin spends some of it on its own clock-to-out, and the board trace spends some more. You describe that external part with an <em>input delay</em>: the time after the clock edge at which the data becomes valid at your pin.</p>
+
+<figure>
+<svg viewBox="0 0 640 120" width="600">
+  <rect x="20" y="40" width="590" height="26" fill="none" stroke="#999"/>
+  <rect x="20" y="40" width="190" height="26" fill="#f7d9b0"/>
+  <text x="115" y="58" text-anchor="middle" font-size="11">external t_co + board</text>
+  <rect x="210" y="40" width="330" height="26" fill="#e8eefb"/>
+  <text x="375" y="58" text-anchor="middle" font-size="11">available inside the FPGA: pad, routing, logic</text>
+  <rect x="540" y="40" width="70" height="26" fill="#eef6ef"/>
+  <text x="575" y="58" text-anchor="middle" font-size="11">t_su</text>
+  <text x="20" y="90" font-size="11">edge</text>
+  <text x="610" y="90" text-anchor="end" font-size="11">next edge (T)</text>
+  <text x="210" y="30" text-anchor="middle" font-size="11" fill="#c9822f">set_input_delay</text>
+</svg>
+<figcaption><b>Figure 2.5.</b> An input delay tells the tool how much of the period has already been used before the data reaches the pin. The tool then checks the internal part of the path against what remains.</figcaption>
+</figure>
+
+<pre><code>;# ADC: t_co up to 2.6 ns, board trace about 0.4 ns  ->  data valid 3.0 ns after the edge
+set_input_delay  -clock clk -max 3.0 [get_ports {adc_d[*]}]
+set_input_delay  -clock clk -min 1.0 [get_ports {adc_d[*]}]   ;# fastest case, for hold
+;# DAC downstream needs 1.5 ns setup, trace 0.3 ns
+set_output_delay -clock clk -max 1.8 [get_ports {dac_d[*]}]</code></pre>
+
+<div class="box example">
+<p><span class="lead">Example 2.4 — An input budget.</span> With <var>T</var> = 4.0, input delay 3.0 and <var>t</var><sub>su</sub> = 0.1, the internal path from the pad to the first register has 4.0 − 3.0 − 0.1 = 0.9 ns. That is barely enough for the input buffer and routing, with no room for logic. The standard rule follows: <b>register inputs immediately</b>, in the I/O cell if possible, and do all the processing after that first register. Output paths get the same treatment: drive output pins directly from a register.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2>2.9 Exceptions: false paths and multicycle paths</h2>
+
+<p>STA is structural, so it checks every path in the netlist against a single-cycle requirement. Sometimes that is stricter than the design needs. Two kinds of <em>timing exception</em> relax the check. Both are powerful and both are dangerous, because an exception that is wrong hides a real failure.</p>
+
+<h3>2.9.1 False paths</h3>
+<p>A <em>false path</em> exists in the netlist but can never carry a meaningful transition within one cycle. A configuration register that software writes once, before the datapath is enabled, feeds every cycle of logic after it, but it never changes while that logic is running. Declaring it false tells the tool not to check it:</p>
+<pre><code>set_false_path -from [get_cells cfg_mode_reg*]</code></pre>
+<p>The rule for using it: you must be able to say <em>why</em> the path cannot fail, in terms of how the design operates, not merely that it does fail. "This path fails timing" is never a reason for a false path. "This register is static whenever the datapath is enabled, and the enable is asserted by logic that waits for it to settle" is.</p>
+
+<h3>2.9.2 Multicycle paths</h3>
+<p>Sometimes a path is meant to take more than one clock. A common case is a slow computation driven by a clock enable that fires every other cycle:</p>
+
+<pre><code><span class="kw">process</span>(clk) <span class="kw">begin</span>
+    <span class="kw">if</span> rising_edge(clk) <span class="kw">then</span>
+        ce <= <span class="kw">not</span> ce;                           <span class="cm">-- '1' on every second cycle</span>
+        <span class="kw">if</span> ce = '1' <span class="kw">then</span>
+            x_r <= x_in;
+            y_r <= slow_function(x_r);          <span class="cm">-- deep logic: needs about 1.6 periods</span>
+        <span class="kw">end if</span>;
+    <span class="kw">end if</span>;
+<span class="kw">end process</span>;</code></pre>
+<p class="listing-cap"><b>Listing 2.4.</b> A two-cycle path. <code>x_r</code> changes only when <code>ce</code> = '1', and <code>y_r</code> samples only when <code>ce</code> = '1', so the logic between them always has two full periods.</p>
+
+<p>By default the tool checks <code>x_r</code> → <code>y_r</code> against one period and reports a failure. The constraint that matches the design is</p>
+<pre><code>set_multicycle_path 2 -setup -from [get_cells x_r*] -to [get_cells y_r*]
+set_multicycle_path 1 -hold  -from [get_cells x_r*] -to [get_cells y_r*]</code></pre>
+
+<p>The first line moves the setup capture edge from <var>T</var> to 2<var>T</var>. The second line is the one people forget, and it repays understanding. By convention, tools check hold against the edge <em>one before</em> the setup capture edge. With a single-cycle path that is the launch edge itself, as in Section 2.4. When you move the setup edge to 2<var>T</var>, the hold edge moves with it, to <var>T</var>. Now the tool demands that the data launched at 0 not reach <code>y_r</code> until after <var>T</var> + <var>t</var><sub>h</sub>. That is a hold requirement a whole period long, which the tool will try to satisfy by inserting a full period of delay. The <code>-hold 1</code> pulls the hold check back one edge, to 0, where it belongs.</p>
+
+<div class="box note">
+<p><span class="lead">The design and the constraint must agree.</span> A multicycle constraint is a promise that the design behaves as described. If the enable logic changes so that <code>x_r</code> sometimes updates on consecutive cycles, the constraint silently becomes a lie. Keep exceptions next to the code they describe, comment both, and keep the list short.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2>2.10 Closing setup: pipelining and its relatives</h2>
+
+<p>Suppose the report shows negative setup slack. Inequality (2.9) has five terms on two sides, and every fix changes one of them. In practice the clock period is fixed by the system, <var>t</var><sub>cq</sub> and <var>t</var><sub>su</sub> are fixed by the flops, and the skew and uncertainty are fixed by the clock network. That leaves <var>t</var><sub>pd</sub>. Every technique below is a way of making the logic between two registers shorter.</p>
+
+<h3>2.10.1 Pipelining</h3>
+<p>The most powerful fix is to cut the long path into pieces by adding registers in the middle. Each piece then has a whole period to itself.</p>
+
+<figure>
+<svg viewBox="0 0 640 170" width="600">
+  <defs><marker id="ar5" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#333"/></marker></defs>
+  <g font-size="11">
+  <text x="10" y="18" fill="#555">(a) one stage: t_pd = 5.2 ns</text>
+  <rect x="10" y="30" width="22" height="40" fill="#e8eefb" stroke="#2f6fd6"/>
+  <rect x="60" y="35" width="150" height="30" fill="#f3f4f7" stroke="#8a8fa0"/><text x="135" y="54" text-anchor="middle">multiply 3.0</text>
+  <rect x="230" y="35" width="90" height="30" fill="#f3f4f7" stroke="#8a8fa0"/><text x="275" y="54" text-anchor="middle">add 1.4</text>
+  <rect x="340" y="35" width="70" height="30" fill="#f3f4f7" stroke="#8a8fa0"/><text x="375" y="54" text-anchor="middle">clip 0.8</text>
+  <rect x="440" y="30" width="22" height="40" fill="#e8eefb" stroke="#2f6fd6"/>
+  <line x1="32" y1="50" x2="58" y2="50" stroke="#333" marker-end="url(#ar5)"/>
+  <line x1="210" y1="50" x2="228" y2="50" stroke="#333" marker-end="url(#ar5)"/>
+  <line x1="320" y1="50" x2="338" y2="50" stroke="#333" marker-end="url(#ar5)"/>
+  <line x1="410" y1="50" x2="438" y2="50" stroke="#333" marker-end="url(#ar5)"/>
+  <text x="480" y="54" fill="#555">f_max ≈ 165 MHz</text>
+  <text x="10" y="103" fill="#555">(b) three stages</text>
+  <rect x="10" y="115" width="22" height="40" fill="#e8eefb" stroke="#2f6fd6"/>
+  <rect x="60" y="120" width="150" height="30" fill="#f3f4f7" stroke="#8a8fa0"/><text x="135" y="139" text-anchor="middle">multiply 3.0</text>
+  <rect x="218" y="115" width="18" height="40" fill="#e8eefb" stroke="#2f6fd6"/>
+  <rect x="246" y="120" width="90" height="30" fill="#f3f4f7" stroke="#8a8fa0"/><text x="291" y="139" text-anchor="middle">add 1.4</text>
+  <rect x="344" y="115" width="18" height="40" fill="#e8eefb" stroke="#2f6fd6"/>
+  <rect x="372" y="120" width="70" height="30" fill="#f3f4f7" stroke="#8a8fa0"/><text x="407" y="139" text-anchor="middle">clip 0.8</text>
+  <rect x="452" y="115" width="22" height="40" fill="#e8eefb" stroke="#2f6fd6"/>
+  <line x1="32" y1="135" x2="58" y2="135" stroke="#333" marker-end="url(#ar5)"/>
+  <text x="490" y="139" fill="#555">f_max ≈ 260 MHz, 3 cycles latency</text>
+  </g>
+</svg>
+<figcaption><b>Figure 2.6.</b> Pipelining a multiply-add-clip path. Adding two register stages splits a 5.2 ns path into pieces of 3.0, 1.4 and 0.8 ns. The clock is now set by the slowest piece, the multiplier.</figcaption>
+</figure>
+
+<p>Pipelining trades <em>latency</em> for <em>throughput</em>. Each result now takes three cycles to come out instead of one, but a new result still comes out every cycle, and cycles are much shorter. Here is the code, before and after.</p>
+
+<pre><code><span class="cm">-- (a) one stage</span>
+<span class="kw">process</span>(clk) <span class="kw">begin</span>
+    <span class="kw">if</span> rising_edge(clk) <span class="kw">then</span>
+        y <= clip(a * b + c);
+    <span class="kw">end if</span>;
+<span class="kw">end process</span>;
+
+<span class="cm">-- (b) three stages</span>
+<span class="kw">process</span>(clk) <span class="kw">begin</span>
+    <span class="kw">if</span> rising_edge(clk) <span class="kw">then</span>
+        p_r   <= a * b;           <span class="cm">-- stage 1</span>
+        c_d1  <= c;               <span class="cm">-- c must be delayed to stay aligned with its product</span>
+        s_r   <= p_r + c_d1;      <span class="cm">-- stage 2</span>
+        y     <= clip(s_r);       <span class="cm">-- stage 3</span>
+    <span class="kw">end if</span>;
+<span class="kw">end process</span>;</code></pre>
+<p class="listing-cap"><b>Listing 2.5.</b> Pipelining. Note <code>c_d1</code>: every signal that crosses a pipeline cut must be registered at that cut, or it arrives one cycle early and meets the wrong product.</p>
+
+<p>The <code>c_d1</code> register in Listing 2.5 shows the one rule of pipelining. Draw a line, a <em>cut</em>, across the circuit that separates inputs from outputs. If you add one register on <em>every</em> signal crossing that cut in the forward direction, the function is unchanged except for one cycle of delay. Miss one signal and you have mixed data from two different samples, a bug no timing report will catch.</p>
+
+<div class="box warn">
+<p><span class="lead">Pipelining stops at a feedback loop.</span> The cut rule needs every crossing to go forward. A loop, such as an accumulator <code>acc &lt;= acc + x</code>, crosses any cut both ways. Adding a register inside the loop does not delay the result; it changes the function, because the loop now sees a value from two cycles ago. A recurrence's loop delay sets a hard floor on its period, its <em>iteration bound</em>. Getting past that floor takes algebra (look-ahead transforms, or processing several independent streams interleaved), not registers.</p>
+</div>
+
+<h3>2.10.2 Retiming</h3>
+<p>Sometimes the registers are already there but in the wrong place: one stage has 4 ns of logic and the next has 1 ns. <em>Retiming</em> moves registers across logic to balance the stages without changing the function. Moving a register backward across a gate means replacing one register on the gate's output with one on each of its inputs. Synthesis tools can do this automatically when enabled. It works only when the logic between registers is free of feedback that would have to be moved too, and it can increase the register count.</p>
+
+<h3>2.10.3 Restructuring the logic</h3>
+<p>The same function can often be built shallower. Adding eight numbers as a chain, <code>((((a+b)+c)+d)...)</code>, takes seven adder delays. As a balanced tree, <code>((a+b)+(c+d))+((e+f)+(g+h))</code>, it takes three. Synthesis tools rebalance obvious cases, but they cannot see through every line of your VHDL. Writing a tree when you mean a tree is cheap insurance.</p>
+<p>A related trick is to move a late-arriving signal closer to the output. If one input of a long expression comes from a slow path, rearrange the logic so that signal enters at the last gate rather than the first.</p>
+
+<h3>2.10.4 Fanout and duplication</h3>
+<p>A register driving 200 loads has a long, heavily loaded net, and every path through it pays. Duplicating the register, so that four copies each drive 50 loads, shortens the net. Synthesis tools merge identical registers by default, so you must tell them not to:</p>
+
+<pre><code><span class="kw">signal</span> en_a, en_b, en_c, en_d : std_logic;
+<span class="kw">attribute</span> keep : string;   <span class="cm">-- tool-specific; Vivado also accepts "max_fanout" on the original</span>
+<span class="kw">attribute</span> keep <span class="kw">of</span> en_a, en_b, en_c, en_d : <span class="kw">signal is</span> "true";</code></pre>
+<p class="listing-cap"><b>Listing 2.6.</b> Preventing register merging so that a high-fanout enable can be split across four drivers.</p>
+
+<h3>2.10.5 Use the hard blocks</h3>
+<p>FPGAs contain DSP slices and block RAMs with optional internal pipeline registers. A multiplier in a DSP slice with its input, product and output registers all enabled runs at several hundred megahertz. The same slice with none of them enabled, surrounded by fabric logic, can be the slowest thing in the design. If you write the registers in your VHDL in the pattern the vendor documents, synthesis absorbs them into the slice. If you write the multiply between two far-apart registers, it cannot.</p>
+
+<!-- ============================================================ -->
+<h2>2.11 Closing hold, and the corners</h2>
+
+<h3>2.11.1 Fixing hold</h3>
+<p>Hold violations are fixed by the opposite medicine: make the short path <em>longer</em>. ASIC flows insert delay buffers on the failing path. FPGA routers do the same thing by taking a longer route. On an FPGA you will rarely need to do anything yourself, for two reasons. The global clock networks are built to have very small skew between flops in the same region, and the minimum routing delay plus <var>t</var><sub>cq,min</sub> comfortably exceeds the hold time. When a hold violation does appear in an FPGA report, it is usually a symptom of something else: a clock that has been routed through ordinary logic, or a path between two clocks that should not be timed at all. Both are the subject of the next chapter.</p>
+<p>One caution: fixing hold costs setup. Delay added to the shortest path through some logic may also lengthen a long path that shares part of it. Tools therefore fix setup first, then fix hold with as little damage to setup as possible.</p>
+
+<h3>2.11.2 Process, voltage and temperature</h3>
+<p>Every delay in this chapter depends on how the chip was made and how it is running. Transistors on one wafer are faster than on another (<em>process</em>). Lower supply voltage makes them slower (<em>voltage</em>). Temperature changes mobility and threshold voltage (<em>temperature</em>). A delay is therefore not one number but a range, and the tool evaluates each check at the end of the range that makes it hardest:</p>
+<table>
+<caption>Table 2.3. Which corner checks what.</caption>
+<tr><th>Check</th><th>Worst case is</th><th>So it is run at</th></tr>
+<tr><td>Setup</td><td>Data slow</td><td>Slow process, low voltage, high temperature<sup>*</sup></td></tr>
+<tr><td>Hold</td><td>Data fast</td><td>Fast process, high voltage, low temperature<sup>*</sup></td></tr>
+</table>
+<p class="small"><sup>*</sup> In recent processes, low temperature can be the slow case for some cells ("temperature inversion"), so sign-off runs several corners rather than one.</p>
+
+<p>Even at one corner, two flops on the same die are not identical. <em>On-chip variation</em> (OCV) is handled by derating: when checking setup, the tool makes the launch clock path and data path a few percent slower and the capture clock path a few percent faster. This creates a subtle over-pessimism. The launch and capture clock paths usually share their first stretch of buffers, and one physical buffer cannot be both slow and fast in the same instant. Tools remove that double counting automatically (<em>common path pessimism removal</em>, CPPR).</p>
+
+<!-- ============================================================ -->
+<h2>2.12 What timing analysis cannot see</h2>
+
+<p>STA is a proof that, under the constraints given, no register's contract is violated. The words "under the constraints given" carry a lot of weight. Here is what it does not cover.</p>
+<ul>
+<li><b>Functional correctness.</b> STA ignores what the logic computes. A pipelined design with a misaligned operand (Listing 2.5 without <code>c_d1</code>) meets timing perfectly and computes the wrong answer. Simulation and formal verification catch this; STA does not.</li>
+<li><b>Wrong constraints.</b> A wrong period, a missing input delay, or a false path that is not really false all produce reports that say "met" about a circuit that fails. STA is exactly as correct as its constraints.</li>
+<li><b>Combinational loops.</b> A loop with no register in it breaks the acyclic graph of Section 2.6. Tools cut the loop somewhere arbitrary and warn you. The warning means your design is not synchronous, and it is almost always a bug.</li>
+<li><b>Latches.</b> A level-sensitive latch is transparent for half a period, so a path can "borrow" time through it from the next stage. STA can analyze this, but the analysis is more complex, and an <em>unintended</em> latch, inferred from a VHDL <code>process</code> with an incomplete <code>if</code>, is a common source of mystery. Read your synthesis warnings for "latch inferred".</li>
+<li><b>Asynchronous resets.</b> The moment an asynchronous reset is <em>released</em> behaves like a data edge arriving at every flop at once. It has its own versions of setup and hold, called <em>recovery</em> and <em>removal</em>, and they fail in the same ways.</li>
+<li><b>Signals between unrelated clocks.</b> Everything in this chapter assumed that launch and capture edges have a known, fixed relationship. When two clocks come from independent oscillators, there is no such relationship: the capture edge can fall anywhere relative to the launch, and some fraction of the time it falls inside the forbidden window. No setting of constraints can make (2.9) and (2.8) hold for every edge. Here STA reaches the edge of its world.</li>
+</ul>
+
+<p>The last item is the subject of the next chapter. Its message, in short, is that when you cannot prevent a contract violation, you must design so that a violation does no harm.</p>
+
+<!-- ============================================================ -->
+<h2>2.13 Summary</h2>
+<ul>
+<li>A synchronous design is registers plus combinational logic. The zero-time view of it is valid only if every register samples a stable input. STA checks this structurally, for every path at once, without input vectors.</li>
+<li>A flip-flop needs <var>D</var> stable from <var>t</var><sub>su</sub> before the edge to <var>t</var><sub>h</sub> after it. Violating that window risks metastability.</li>
+<li><b>Setup</b> (long paths, next edge): <var>t</var><sub>cq,max</sub> + <var>t</var><sub>pd</sub> + <var>t</var><sub>su</sub> ≤ <var>T</var> + <var>δ</var> − <var>t</var><sub>j</sub>. A performance problem: a slower clock fixes it.</li>
+<li><b>Hold</b> (short paths, same edge): <var>t</var><sub>cq,min</sub> + <var>t</var><sub>cd</sub> ≥ <var>t</var><sub>h</sub> + <var>δ</var>. Independent of <var>T</var>. A correctness problem: no clock setting fixes it.</li>
+<li>Skew <var>δ</var> trades margin between setup and hold. Jitter costs setup and cancels for hold.</li>
+<li>Arrival times propagate forward with max, required times backward with min. Slack is their difference, and the critical path is the chain of nodes with the least slack. The cost is linear in design size.</li>
+<li>Constraints (clocks, I/O delays, exceptions) are the tool's only knowledge of your intent. Unconstrained paths are never checked. A multicycle setup of <var>N</var> needs a hold adjustment of <var>N</var> − 1.</li>
+<li>Setup is closed by shortening <var>t</var><sub>pd</sub>: pipelining (with every crossing of the cut registered), retiming, restructuring, duplicating high-fanout drivers, and using the hard blocks' internal registers. Feedback loops cannot be pipelined by adding registers.</li>
+<li>STA does not check function, cannot correct bad constraints, and has nothing to say about signals between unrelated clocks.</li>
+</ul>
+
+<table>
+<caption>Table 2.4. The chapter in six lines.</caption>
+<tr><th>Result</th><th>Equation</th></tr>
+<tr><td>Unreliable interval at the capture pin</td><td>[<var>t</var><sub>cq,min</sub> + <var>t</var><sub>cd</sub>, <var>t</var><sub>cq,max</sub> + <var>t</var><sub>pd</sub>]</td></tr>
+<tr><td>Setup</td><td><var>t</var><sub>cq,max</sub> + <var>t</var><sub>pd</sub> + <var>t</var><sub>su</sub> ≤ <var>T</var> + <var>δ</var> − <var>t</var><sub>j</sub></td></tr>
+<tr><td>Hold</td><td><var>t</var><sub>cq,min</sub> + <var>t</var><sub>cd</sub> ≥ <var>t</var><sub>h</sub> + <var>δ</var></td></tr>
+<tr><td>Maximum frequency</td><td><var>f</var><sub>max</sub> = 1/(<var>t</var><sub>cq,max</sub> + <var>t</var><sub>pd</sub> + <var>t</var><sub>su</sub> − <var>δ</var> + <var>t</var><sub>j</sub>)</td></tr>
+<tr><td>Timing graph</td><td><var>AT</var> = max(<var>AT</var><sub>in</sub> + <var>d</var>), <var>RT</var> = min(<var>RT</var><sub>out</sub> − <var>d</var>), slack = <var>RT</var> − <var>AT</var></td></tr>
+<tr><td>Multicycle by <var>N</var></td><td><code>-setup N</code> and <code>-hold N−1</code></td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 class="newpage">Interview questions</h2>
+<p>These are the kinds of question asked in digital design interviews, from phone screens to on-site whiteboards. Try each one before reading the answer, and answer out loud as you would to an interviewer: state your assumptions, then reason in steps.</p>
+
+<div class="qa"><div class="q"><span class="n">Q1.</span> Define setup and hold time. Why does the hold check not involve the clock period?</div>
+<div class="a"><p>Setup is the minimum time the data input must be stable before the active clock edge; hold is the minimum time it must stay stable after. The setup check compares data launched on one edge against capture on the <em>next</em> edge, so the period sits between them. The hold check compares data launched on an edge against capture on the <em>same</em> edge, at a different flop. Both events are triggered by one edge, so the time to the next edge never enters. Consequence: a hold violation cannot be fixed by slowing the clock.</p></div></div>
+
+<div class="qa"><div class="q"><span class="n">Q2.</span> A flop has <var>t</var><sub>cq</sub> = 0.4 ns and <var>t</var><sub>su</sub> = 0.2 ns. The logic between two such flops has a longest path of 3.1 ns. What is the maximum clock frequency? What if the capture clock arrives 0.3 ns after the launch clock?</div>
+<div class="a"><p>Without skew: <var>T</var><sub>min</sub> = 0.4 + 3.1 + 0.2 = 3.7 ns, so <var>f</var><sub>max</sub> ≈ 270 MHz. With +0.3 ns skew, the capture edge is later, so <var>T</var><sub>min</sub> = 3.7 − 0.3 = 3.4 ns, <var>f</var><sub>max</sub> ≈ 294 MHz. I would immediately add that this skew costs 0.3 ns of hold margin on the same pair of flops, so I would want to check the shortest path between them too.</p></div></div>
+
+<div class="qa"><div class="q"><span class="n">Q3.</span> Is positive clock skew good or bad?</div>
+<div class="a"><p>Neither in general: it moves margin from hold to setup. A late capture clock gives data longer to arrive, which helps setup, and keeps the capture flop's hold window open later, which hurts hold. Whether that is good depends on which check the path is closer to failing. Designers sometimes add skew deliberately ("useful skew") to lend time from a fast stage to a slow one.</p></div></div>
+
+<div class="qa"><div class="q"><span class="n">Q4.</span> Your chip comes back from the fab with a hold violation. What can you do?</div>
+<div class="a"><p>Very little. Lowering the frequency does nothing, because hold is independent of the period. Options are mostly physical: if the violation is marginal, raising the supply voltage or changing temperature may shift delays enough. Some designs include programmable delay cells on the clock tree that can be adjusted. Otherwise it needs a metal fix (a respin of some mask layers to add delay), which is why hold must be clean at sign-off across all corners. The interviewer is usually checking that you know the asymmetry between setup and hold.</p></div></div>
+
+<div class="qa"><div class="q"><span class="n">Q5.</span> Why do we use static timing analysis instead of simulating with back-annotated delays?</div>
+<div class="a"><p>Simulation only checks the paths that the chosen input vectors happen to exercise, and the worst path (for example a full carry ripple) may need a specific pattern in a specific state. Exhaustive coverage is impossible. STA ignores the logic function and checks every structural path's worst-case delay, so it is complete, and by propagating arrival and required times through a graph it runs in time linear in design size. The cost is pessimism from paths that exist but are never exercised, which we handle with exceptions. Simulation is still needed for functional correctness.</p></div></div>
+
+<div class="qa"><div class="q"><span class="n">Q6.</span> Your design misses 200 MHz with WNS = −0.4 ns. Walk me through what you do.</div>
+<div class="a"><p>First, check the constraints are right: correct period, I/O delays, nothing important unconstrained, no clock crossings being timed as if synchronous. Then look at TNS and the number of failing endpoints: one bad path is a local fix, thousands means architecture or target. Then open the worst paths and map them to the RTL. Look at the logic/routing split and fanout. Typical fixes, in order of cost: reduce fanout by duplicating the driver; restructure the logic (balance trees, move a late signal toward the output); make sure multipliers and memories use their internal registers; add a pipeline stage and make sure every signal crossing the cut is delayed too. If the failing path is a feedback loop, registers will not help, and I need to rethink the algorithm or accept a lower clock.</p></div></div>
+
+<div class="qa"><div class="q"><span class="n">Q7.</span> What is a multicycle path, and why do you usually need a hold constraint with it?</div>
+<div class="a"><p>A path whose design guarantees it has <var>N</var> clock periods to settle, for instance because the source and destination registers only update every <var>N</var>th cycle under a clock enable. <code>set_multicycle_path N -setup</code> moves the capture edge to <var>N</var>·<var>T</var>. By default the tool checks hold one edge before the setup edge, so the hold edge moves to (<var>N</var> − 1)·<var>T</var>, which demands that data not arrive until almost a full period after launch. That is impossible to meet sensibly and makes the tool insert large delays. <code>-hold N−1</code> moves the hold check back to the launch edge.</p></div></div>
+
+<div class="qa"><div class="q"><span class="n">Q8.</span> Give an example of a legitimate false path, and an illegitimate one.</div>
+<div class="a"><p>Legitimate: a static configuration register written while the datapath is held idle; or a path through two multiplexers whose select lines are mutually exclusive, so the structural path can never be sensitized. Illegitimate: "this path fails and I don't think it matters". Also dangerous: putting a false path on a clock-domain crossing that carries a multi-bit bus, because that removes the delay limit that the crossing's correctness may rely on (next chapter).</p></div></div>
+
+<div class="qa"><div class="q"><span class="n">Q9.</span> Can you pipeline an accumulator to run faster?</div>
+<div class="a"><p>Not by inserting a register in the loop. That changes the function: <code>acc</code> would add the value from two cycles ago, so the output becomes two interleaved accumulators. The loop's delay is a lower bound on the period (the iteration bound). Options: shorten the loop itself (e.g. carry-save accumulation, with a final add outside the loop), interleave independent streams so that the extra loop delay is used by another stream, or use algebraic look-ahead, which for an accumulator means summing pairs of inputs outside the loop and accumulating every other cycle.</p></div></div>
+
+<div class="qa"><div class="q"><span class="n">Q10.</span> Which process corner do you use for setup and which for hold? Why might one corner not be enough?</div>
+<div class="a"><p>Setup is worst when data is slow: slow process, low voltage, and usually high temperature. Hold is worst when data is fast: fast process, high voltage, low temperature. In newer processes, temperature inversion means some cells are slower when cold, so the "slow" corner is not always hot. Also, on-chip variation means even one die has a spread, so tools apply derating within a corner and use CPPR to remove pessimism on shared clock paths.</p></div></div>
+
+<div class="qa"><div class="q"><span class="n">Q11.</span> Why are hold violations rare inside an FPGA, and what does it usually mean when you see one?</div>
+<div class="a"><p>FPGA clock networks are dedicated, balanced trees with very low skew in a region, and the minimum routing delay plus <var>t</var><sub>cq,min</sub> exceeds the flop hold time, so ordinary reg-to-reg paths pass with margin; the router can also add detours. A real hold violation usually indicates a clock routed through general logic (a gated or divided clock), which creates large skew, or a timed path between two clocks that should have been declared asynchronous.</p></div></div>
+
+<div class="qa"><div class="q"><span class="n">Q12.</span> Why do we register all inputs and outputs at the FPGA boundary?</div>
+<div class="a"><p>Because the external world consumes part of the period. On an input path, the upstream chip's clock-to-out and the board trace use some of <var>T</var> before the data reaches the pin. Whatever logic sits between the pin and the first register has only the remainder. With the input register at the pin (ideally in the I/O cell), the I/O timing becomes fixed and predictable, independent of placement, and all the processing happens on internal reg-to-reg paths that get a full period. The same reasoning applies to outputs.</p></div></div>
+
+</body>
+</html>

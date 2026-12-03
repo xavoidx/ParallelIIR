@@ -2,7 +2,7 @@ STD := --std=08
 GHDL := ghdl
 BUILD := build
 WAVES := waves
-VHDL := sample_buf serial_executor block_worker 
+VHDL := sample_buf serial_executor block_worker controller
 VHDL_PACKAGES := parallel_iir
 SRCS := $(foreach file, $(VHDL), src/$(file).vhd)
 PACKAGES := $(foreach file, $(VHDL_PACKAGES), packages/$(file).vhd)

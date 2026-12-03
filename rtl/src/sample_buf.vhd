@@ -17,7 +17,7 @@ entity sample_buf is
         rdata : out unsigned(DATA_WIDTH-1 downto 0);
         rdata_valid : out std_logic; 
         tag_in : in SE_tag;
-        tag_out : out SE_tag
+        tag_out : out SE_tag := (others => '0')
     );
 end entity;
 
@@ -33,21 +33,17 @@ architecture rtl of sample_buf is
 begin
     process(clk) begin
         if rising_edge(clk) then
-            if we = '1' then 
+            if we = '1' then
                 ram(to_integer(waddr)) <= wdata;
-                tag_d <= (others => '0');
-                valid_d <= '0';
-                tag_out <= (others => '0');
-                rdata_valid <= '0';
             end if;
             if en = '1' then
                 tag_out <= tag_d;
                 r1 <= r0;
-                rdata_valid <= valid_d; 
+                rdata_valid <= valid_d;
+                valid_d <= raddr_valid;
+                tag_d <= tag_in when raddr_valid = '1' else (others => '0');
                 if raddr_valid = '1' then
-                    tag_d <= tag_in;
                     r0 <= ram(to_integer(raddr));
-                    valid_d <= raddr_valid;
                 end if;
             else 
                 tag_out <= (others => '0');

@@ -1,0 +1,988 @@
+{
+  "extensionVersion": "1.6.1",
+  "fileName": "/Users/owenroush/Projects/ParallelIIR/rtl/waves/block_load_tb.ghw",
+  "markerTime": 361098118,
+  "altMarkerTime": null,
+  "displayTimeUnit": "ns",
+  "selectedSignal": {
+    "name": "block_load_tb.block_worker_dut.b_r",
+    "msb": 3,
+    "lsb": 0
+  },
+  "zoomRatio": 0.000002713943802510393,
+  "scrollLeft": 39991916,
+  "defaultPixelTime": 10000000,
+  "displayedSignals": [
+    {
+      "dataType": "signal-group",
+      "groupName": "HBuf",
+      "collapseState": 1,
+      "children": [
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 157,
+          "name": "[7]",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut",
+            "h_buffer",
+            "ram"
+          ],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "fullPath",
+          "customName": "[7]",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 150,
+          "name": "[0]",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut",
+            "h_buffer",
+            "ram"
+          ],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "fullPath",
+          "customName": "[0]",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 151,
+          "name": "[1]",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut",
+            "h_buffer",
+            "ram"
+          ],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "fullPath",
+          "customName": "[1]",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 152,
+          "name": "[2]",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut",
+            "h_buffer",
+            "ram"
+          ],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "fullPath",
+          "customName": "[2]",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 153,
+          "name": "[3]",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut",
+            "h_buffer",
+            "ram"
+          ],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "fullPath",
+          "customName": "[3]",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 154,
+          "name": "[4]",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut",
+            "h_buffer",
+            "ram"
+          ],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "fullPath",
+          "customName": "[4]",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 155,
+          "name": "[5]",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut",
+            "h_buffer",
+            "ram"
+          ],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "fullPath",
+          "customName": "[5]",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 156,
+          "name": "[6]",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut",
+            "h_buffer",
+            "ram"
+          ],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "fullPath",
+          "customName": "[6]",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        }
+      ]
+    },
+    {
+      "dataType": "signal-group",
+      "groupName": "LBuf",
+      "collapseState": 1,
+      "children": [
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 140,
+          "name": "[9]",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut",
+            "l_buffer",
+            "ram"
+          ],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "fullPath",
+          "customName": "[9]",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 131,
+          "name": "[0]",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut",
+            "l_buffer",
+            "ram"
+          ],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "fullPath",
+          "customName": "[0]",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 132,
+          "name": "[1]",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut",
+            "l_buffer",
+            "ram"
+          ],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "fullPath",
+          "customName": "[1]",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 133,
+          "name": "[2]",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut",
+            "l_buffer",
+            "ram"
+          ],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "fullPath",
+          "customName": "[2]",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 134,
+          "name": "[3]",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut",
+            "l_buffer",
+            "ram"
+          ],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "fullPath",
+          "customName": "[3]",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 135,
+          "name": "[4]",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut",
+            "l_buffer",
+            "ram"
+          ],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "fullPath",
+          "customName": "[4]",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 136,
+          "name": "[5]",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut",
+            "l_buffer",
+            "ram"
+          ],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "fullPath",
+          "customName": "[5]",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 137,
+          "name": "[6]",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut",
+            "l_buffer",
+            "ram"
+          ],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "fullPath",
+          "customName": "[6]",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 138,
+          "name": "[7]",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut",
+            "l_buffer",
+            "ram"
+          ],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "fullPath",
+          "customName": "[7]",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 139,
+          "name": "[8]",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut",
+            "l_buffer",
+            "ram"
+          ],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "fullPath",
+          "customName": "[8]",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        }
+      ]
+    },
+    {
+      "dataType": "signal-group",
+      "groupName": "FSM",
+      "collapseState": 1,
+      "children": [
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 27,
+          "name": "addr_count_r",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut"
+          ],
+          "numberFormat": "decimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "fullPath",
+          "customName": "addr_count_r",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 25,
+          "name": "count",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut"
+          ],
+          "numberFormat": "decimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "fullPath",
+          "customName": "count",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 11,
+          "name": "cmd",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut"
+          ],
+          "numberFormat": "enum",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "fullPath",
+          "customName": "cmd",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 23,
+          "name": "state",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut"
+          ],
+          "numberFormat": "enum",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "fullPath",
+          "customName": "state",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        }
+      ]
+    },
+    {
+      "dataType": "signal-group",
+      "groupName": "Rank Table",
+      "collapseState": 2,
+      "children": [
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 62,
+          "name": "l_r",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut"
+          ],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "signalName",
+          "customName": "l_r",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 64,
+          "name": "h_r",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut"
+          ],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "signalName",
+          "customName": "h_r",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 113,
+          "name": "b_r",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut"
+          ],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "signalName",
+          "customName": "b_r",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 91,
+          "name": "[0]",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut",
+            "offset_map_r"
+          ],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "signalName",
+          "customName": "[0]",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 92,
+          "name": "[1]",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut",
+            "offset_map_r"
+          ],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "signalName",
+          "customName": "[1]",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 93,
+          "name": "[2]",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut",
+            "offset_map_r"
+          ],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "signalName",
+          "customName": "[2]",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 94,
+          "name": "[3]",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut",
+            "offset_map_r"
+          ],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "signalName",
+          "customName": "[3]",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 95,
+          "name": "[4]",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut",
+            "offset_map_r"
+          ],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "signalName",
+          "customName": "[4]",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 96,
+          "name": "[5]",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut",
+            "offset_map_r"
+          ],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "signalName",
+          "customName": "[5]",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 97,
+          "name": "[6]",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut",
+            "offset_map_r"
+          ],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "signalName",
+          "customName": "[6]",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 98,
+          "name": "[7]",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut",
+            "offset_map_r"
+          ],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "signalName",
+          "customName": "[7]",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 99,
+          "name": "[8]",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut",
+            "offset_map_r"
+          ],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "signalName",
+          "customName": "[8]",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 100,
+          "name": "[9]",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut",
+            "offset_map_r"
+          ],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "signalName",
+          "customName": "[9]",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 101,
+          "name": "[10]",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut",
+            "offset_map_r"
+          ],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "signalName",
+          "customName": "[10]",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 102,
+          "name": "[11]",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut",
+            "offset_map_r"
+          ],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "signalName",
+          "customName": "[11]",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 103,
+          "name": "[12]",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut",
+            "offset_map_r"
+          ],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "signalName",
+          "customName": "[12]",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 104,
+          "name": "[13]",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut",
+            "offset_map_r"
+          ],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "signalName",
+          "customName": "[13]",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 105,
+          "name": "[14]",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut",
+            "offset_map_r"
+          ],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "signalName",
+          "customName": "[14]",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 106,
+          "name": "[15]",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut",
+            "offset_map_r"
+          ],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "signalName",
+          "customName": "[15]",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 107,
+          "name": "[16]",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut",
+            "offset_map_r"
+          ],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "signalName",
+          "customName": "[16]",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 108,
+          "name": "[17]",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut",
+            "offset_map_r"
+          ],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "signalName",
+          "customName": "[17]",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 109,
+          "name": "[18]",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut",
+            "offset_map_r"
+          ],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "signalName",
+          "customName": "[18]",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 110,
+          "name": "[19]",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut",
+            "offset_map_r"
+          ],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "signalName",
+          "customName": "[19]",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 111,
+          "name": "[20]",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut",
+            "offset_map_r"
+          ],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "signalName",
+          "customName": "[20]",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        }
+      ]
+    },
+    {
+      "dataType": "signal-group",
+      "groupName": "Table Lookup",
+      "collapseState": 2,
+      "children": [
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 115,
+          "name": "q_exit_r",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut"
+          ],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "fullPath",
+          "customName": "q_exit_r",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 18,
+          "name": "q_ok",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut"
+          ],
+          "numberFormat": "binary",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "fullPath",
+          "customName": "q_ok",
+          "renderType": "binary",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 16,
+          "name": "q_entry",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut"
+          ],
+          "numberFormat": "hexadecimal",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "fullPath",
+          "customName": "q_entry",
+          "renderType": "multiBit",
+          "valueLinkEnable": false
+        },
+        {
+          "dataType": "netlist-variable",
+          "netlistId": 69,
+          "name": "table_ok_r",
+          "scopePath": [
+            "block_load_tb",
+            "block_worker_dut"
+          ],
+          "numberFormat": "binary",
+          "colorIndex": 0,
+          "rowHeight": 1,
+          "verticalScale": 1,
+          "nameType": "fullPath",
+          "customName": "table_ok_r",
+          "renderType": "binary",
+          "valueLinkEnable": false
+        }
+      ]
+    },
+    {
+      "dataType": "netlist-variable",
+      "netlistId": 0,
+      "name": "clk",
+      "scopePath": [
+        "block_load_tb"
+      ],
+      "numberFormat": "binary",
+      "colorIndex": 0,
+      "rowHeight": 2,
+      "verticalScale": 1,
+      "nameType": "fullPath",
+      "customName": "clk",
+      "renderType": "binary",
+      "valueLinkEnable": false
+    },
+    {
+      "dataType": "netlist-variable",
+      "name": "r",
+      "scopePath": [],
+      "numberFormat": "decimal",
+      "colorIndex": 0,
+      "rowHeight": 1,
+      "verticalScale": 1,
+      "nameType": "fullPath",
+      "customName": "r",
+      "renderType": "multiBit",
+      "valueLinkEnable": false
+    }
+  ]
+}

@@ -14,9 +14,7 @@ architecture rtl of block_worker_tb is
     constant A : positive := 61;
     constant D : positive := 64;
     constant p : positive := D / 2;
-    constant RD_LAT : positive := 2; 
     constant BITS : positive := 4;
-    constant IS_FIRST : boolean := true; 
     signal clk : std_logic := '0';
     signal cmd : cmd_t := NONE;
     signal wr : unsigned(BITS-1 downto 0);
@@ -39,9 +37,7 @@ begin
             A => A,
             D => D,
             p => p,
-            RD_LAT => RD_LAT,
-            BITS => BITS,
-            IS_FIRST => IS_FIRST
+            BITS => BITS
         )
         port map (
             clk => clk,

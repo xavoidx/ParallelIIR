@@ -18,7 +18,7 @@ entity serial_executor is
         r : out unsigned(Dlog2-1 downto 0);
         out_valid: out std_logic := '0';
         tag_in: in SE_tag;
-        tag_out: out SE_tag
+        tag_out: out SE_tag := (others => '0')
     );
 end entity;
 

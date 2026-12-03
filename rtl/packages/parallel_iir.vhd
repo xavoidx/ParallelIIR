@@ -6,11 +6,10 @@ package Parallel_IIR is
     type cmd_t is (REPLAY, BUILD, LOAD, NONE); --Command strobe
     type block_state is (REPLAY, BUILD_CERT, BUILD_TABLE, LOAD, IDLE);
     type controller_state_t is (
-        LOAD_START, LOAD_WAIT, 
+        IDLE,
         BUILD_START, BUILD_WAIT,
-        CHAIN,
-        REPLAY_START, REPLAY_WAIT,
-        DONE_WAIT
+        CHAIN_ISSUE, CHAIN_WAIT,
+        REPLAY_START, REPLAY_WAIT
     );
     subtype PHASE is natural range 1 downto 0;
     constant LAST : integer := 2;
