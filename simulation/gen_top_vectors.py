@@ -8,6 +8,9 @@ Input layout (warm-up-first stream): group g, beat t in [0, H+L), lane i
 carries x[(g*P + i)*L - H + t], with x[n] = 0 for n < 0.
 Output layout: group g, beat t in [0, L), lane i carries y[(g*P + i)*L + t].
 
+--layout serial (for top_unrolled): beat t, lane i carries x[t*P + i] in, y[t*P + i] out.
+Same signal and the same number of output beats (groups*L) as the parallel layout.
+
 Golden recurrence (matches serial_executor.vhd):
   y[n] = (A*y[n-1] + m*x[n] + rho) >> log2(D),  m = D - A,  y[-1] = 0
 """
@@ -72,6 +75,7 @@ def main():
     ap.add_argument("--D", type=int, required=True)
     ap.add_argument("--groups", type=int, default=8)
     ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--layout", choices=["parallel", "serial"], default="parallel")
     ap.add_argument("--outdir", type=str, default=str(Path(__file__).resolve().parent / "vectors"))
     a = ap.parse_args()
 
@@ -91,6 +95,15 @@ def main():
 
     out = Path(a.outdir)
     out.mkdir(parents=True, exist_ok=True)
+    if a.layout == "serial":
+        with open(out / "top_in.txt", "w") as f:
+            for t in range(N // a.P):
+                f.write(" ".join(str(x[t * a.P + i]) for i in range(a.P)) + "\n")
+        with open(out / "top_exp.txt", "w") as f:
+            for t in range(N // a.P):
+                f.write(" ".join(str(y[t * a.P + i]) for i in range(a.P)) + "\n")
+        print(f"serial layout: U={a.P} BITS={a.BITS} A/D={a.A}/{a.D} samples={N} -> {out}")
+        return
     with open(out / "top_in.txt", "w") as f:
         for g in range(a.groups):
             for t in range(a.H + a.L):

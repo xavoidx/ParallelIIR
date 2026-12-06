@@ -18,7 +18,8 @@ entity top_tb is
         EXP_FILE : string := "../simulation/vectors/top_exp.txt";
         VALID_PCT : natural := 100;
         SEED : positive := 1;
-        TIMEOUT_CYCLES : positive := 2000000
+        TIMEOUT_CYCLES : positive := 2000000;
+        DUT : string := "parallel"
     );
 end entity;
 
@@ -35,18 +36,36 @@ architecture sim of top_tb is
     signal busy : std_logic;
     signal beats_in, beats_out, errors, cycles : natural := 0;
     signal src_done : boolean := false;
+    signal first_in_cycle : natural := 0;
 begin
     clk <= not clk after T / 2;
 
-    dut : entity work.top
-        generic map (
-            L => L, H => H, BITS => BITS, A => A, D => D, P => P
-        )
-        port map (
-            data_in => data_in, in_valid => in_valid, in_ready => in_ready,
-            data_out => data_out, out_valid => out_valid, busy => busy,
-            rst_n => rst_n, en => en, clk => clk
-        );
+    assert DUT = "parallel" or DUT = "unrolled"
+        report "DUT generic must be ""parallel"" or ""unrolled""" severity failure;
+
+    dut_parallel : if DUT = "parallel" generate
+        u_dut : entity work.top(rtl)
+            generic map (
+                L => L, H => H, BITS => BITS, A => A, D => D, P => P
+            )
+            port map (
+                data_in => data_in, in_valid => in_valid, in_ready => in_ready,
+                data_out => data_out, out_valid => out_valid, busy => busy,
+                rst_n => rst_n, en => en, clk => clk
+            );
+    end generate;
+
+    dut_unrolled : if DUT = "unrolled" generate
+        u_dut : entity work.top_unrolled(rtl)
+            generic map (
+                L => L, H => H, BITS => BITS, A => A, D => D, P => P
+            )
+            port map (
+                data_in => data_in, in_valid => in_valid, in_ready => in_ready,
+                data_out => data_out, out_valid => out_valid, busy => busy,
+                rst_n => rst_n, en => en, clk => clk
+            );
+    end generate;
 
     reset : process begin
         rst_n <= '0';
@@ -71,6 +90,9 @@ begin
         loop
             wait until rising_edge(clk);
             if presenting and in_ready = '1' then
+                if n = 0 then
+                    first_in_cycle <= cycles;
+                end if;
                 n := n + 1;
                 beats_in <= n;
                 presenting := false;
@@ -99,6 +121,9 @@ begin
         variable ln : line;
         variable v : integer;
         variable n, errs : natural := 0;
+        variable first_out, first_end, last_end : natural := 0;
+        variable groups : natural := 0;
+        variable thr_run, thr_steady : real := 0.0;
     begin
         wait until rst_n = '1';
         while not endfile(f) loop
@@ -116,12 +141,30 @@ begin
                         end if;
                     end if;
                 end loop;
+                if n = 0 then
+                    first_out := cycles;
+                end if;
+                if n mod L = L - 1 then
+                    groups := groups + 1;
+                    if groups = 1 then
+                        first_end := cycles;
+                    end if;
+                    last_end := cycles;
+                end if;
                 n := n + 1;
                 beats_out <= n;
                 errors <= errs;
             end if;
         end loop;
         wait until rising_edge(clk);
+        thr_run := real(P * n) / real(cycles);
+        if groups >= 2 and last_end > first_end then
+            thr_steady := real(P * L * (groups - 1)) / real(last_end - first_end);
+        end if;
+        report "THROUGHPUT " & DUT & " P=" & integer'image(P) & " L=" & integer'image(L) &
+            " H=" & integer'image(H) & ": " & to_string(thr_run, "%.3f") & " samples/cycle whole run, " &
+            to_string(thr_steady, "%.3f") & " steady state, latency " &
+            integer'image(first_out - first_in_cycle) & " cycles";
         if errs = 0 then
             report "PASS: " & integer'image(n) & " output beats bit-exact, " &
                 integer'image(cycles) & " cycles";
