@@ -48,7 +48,7 @@ architecture rtl of block_worker is
 
     --FSM SIGNALS--
     signal state, next_state : block_state := IDLE;
-    signal addr_count_r, addr_count_n : integer := 0; 
+    signal addr_count_r, addr_count_n : integer range 0 to H + L := 0; 
 
     --BUFFER LOADING SIGNALS--
     signal Lbuf_we, Lbuf_en: std_logic := '0';
