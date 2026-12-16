@@ -68,6 +68,8 @@ architecture rtl of block_worker is
     signal table_ok_n, table_ok_r : std_logic := '0';
     type offset_map_t is array (0 to R-1) of unsigned(u_width-1 downto 0);
     signal offset_map_n, offset_map_r : offset_map_t := (others => (others => '0'));
+    type count_map_t is array (0 to R-1) of unsigned(clog2(R + 1)-1 downto 0);
+    signal count_map_n, count_map_r : count_map_t := (others => (others => '0'));
     signal b_n, b_r : data_t := (others => '0');
     signal sent_n, sent_r : std_logic := '0';
 
@@ -89,6 +91,15 @@ architecture rtl of block_worker is
         end function; 
         
     constant RESET_MAP : offset_map_t := init_table;
+    function init_count return count_map_t is
+        variable result : count_map_t;
+    begin
+        for i in 1 to result'length loop
+            result(i-1) := to_unsigned(i, result(i-1)'length);
+        end loop;
+        return result;
+    end function;
+    constant RESET_COUNT : count_map_t := init_count;
 
 begin
     
@@ -156,15 +167,16 @@ begin
         --MAP BUILDING DEFAULTS--
         l_n <= l_r;
         offset_map_n <= offset_map_r;
+        count_map_n <= count_map_r;
         table_ok_n <= table_ok_r;
         q_ok_n <= q_ok_r;
 
-        q_ok_v := (table_ok_n = '1') and (q_entry >= l_r) and (q_entry - l_r <= R);
+        q_ok_v := (table_ok_r = '1') and (q_entry >= l_r) and (q_entry - l_r <= R);
         q_ok_n <= '1' when q_ok_v else '0';
         q_exit_n <= (others => '0');
         if q_ok_v then
             q_exit_n <= b_r when q_entry = l_r else
-                resize((offset_map_r(to_integer(q_entry - l_r - 1)) / m), b_r'length) + b_r;
+                resize(count_map_r(to_integer(q_entry - l_r - 1)), b_r'length) + b_r;
         end if; 
 
         q_ok <= q_ok_r;
@@ -180,6 +192,8 @@ begin
             table_lanes : for i in 0 to R-1 loop
                 offset_map_n(i) <= offset_map_r(i) - m when
                     SE_r < offset_map_r(i) else offset_map_r(i); 
+                count_map_n(i) <= count_map_r(i) - 1 when
+                    SE_r < offset_map_r(i) else count_map_r(i);
             end loop;
             SE_en <= '1' when SE_tag_out(LAST) = '0' else '0';
             SE_rst_n <= '1';
@@ -213,6 +227,7 @@ begin
                         sent_n <= '0';
                         l_n <= (others => '0');
                         offset_map_n <= RESET_MAP;
+                        count_map_n <= RESET_COUNT;
                     when REPLAY =>
                         next_state <= REPLAY;
                         addr_count_n <= 0;
@@ -294,6 +309,7 @@ begin
                 state <= next_state;
                 addr_count_r <= addr_count_n;
                 offset_map_r <= offset_map_n;
+                count_map_r <= count_map_n;
                 table_ok_r <= table_ok_n;
                 l_r <= l_n;
                 q_exit_r <= q_exit_n;

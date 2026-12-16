@@ -43,11 +43,7 @@ begin
         s_entry_n <= s_entry_r;
         s_last_n <= s_last_r;
         cmd <= NONE;
-        BW_q_entry <= (others => (others => '0'));
-
-        if state_r = CHAIN_ISSUE or state_r = CHAIN_WAIT then
-            BW_q_entry(count_r) <= s_entry_r(count_r);
-        end if;
+        BW_q_entry <= s_entry_r;
 
         case state_r is
             when IDLE =>

@@ -1,28 +1,28 @@
 v 4
-file "/Users/owenroush/Projects/ParallelIIR/rtl/" "testbenches/top_tb.vhd" "9dc21ae01a03a62fa414224dd2922d3d2ac91e05" "20261206011912.109":
-  entity top_tb at 1( 0) + 0 on 35;
-  architecture sim of top_tb at 26( 655) + 0 on 36;
-file "/Users/owenroush/Projects/ParallelIIR/rtl/" "src/top.vhd" "b5e2481d06572e31cc04a86a40f19599f8ed9e33" "20261206011911.914":
-  entity top at 1( 0) + 0 on 31;
-  architecture rtl of top at 24( 562) + 0 on 32;
+file "/Users/owenroush/Projects/ParallelIIR/rtl/" "src/top_unrolled.vhd" "52e4a1b7a2e8541c76e01ba0d00c3ceeb6dafae2" "20261216163418.418":
+  entity top_unrolled at 1( 0) + 0 on 33;
+  architecture rtl of top_unrolled at 24( 595) + 0 on 34;
+file "/Users/owenroush/Projects/ParallelIIR/rtl/" "packages/parallel_iir.vhd" "789fa632ad19155f0611a415b5a20ff34386bc25" "20261216163417.691":
+  package parallel_iir at 1( 0) + 0 on 21 body;
+  package body parallel_iir at 25( 830) + 0 on 22;
+file "/Users/owenroush/Projects/ParallelIIR/rtl/" "src/sample_buf.vhd" "f907b03d7335ff3d463209590c6b43e3b434c217" "20261216163417.779":
+  entity sample_buf at 1( 0) + 0 on 23;
+  architecture rtl of sample_buf at 24( 626) + 0 on 24;
+file "/Users/owenroush/Projects/ParallelIIR/rtl/" "src/serial_executor.vhd" "69ccf789a940362b5811bc32e6bc67027e4c9999" "20261216163417.845":
+  entity serial_executor at 1( 0) + 0 on 25;
+  architecture rtl of serial_executor at 25( 652) + 0 on 26;
+file "/Users/owenroush/Projects/ParallelIIR/rtl/" "src/block_worker.vhd" "f0475c437f025064c81d3aefc3362a16310210c5" "20261216163417.915":
+  entity block_worker at 1( 0) + 0 on 27;
+  architecture rtl of block_worker at 39( 904) + 0 on 28;
+file "/Users/owenroush/Projects/ParallelIIR/rtl/" "src/block_controller.vhd" "47e72743ffd7e92daf8e0ff3794a9356eb6ef2ca" "20261216163418.222":
+  entity block_controller at 1( 0) + 0 on 29;
+  architecture rtl of block_controller at 28( 754) + 0 on 30;
 file "/Users/owenroush/Projects/ParallelIIR/rtl/" "testbenches/block_worker_tb.vhd" "e2714a7fa215bd0914b312c8d23b17c831f00250" "20261203205412.626":
   entity block_worker_tb at 1( 0) + 0 on 19;
   architecture rtl of block_worker_tb at 10( 153) + 0 on 20;
-file "/Users/owenroush/Projects/ParallelIIR/rtl/" "src/block_controller.vhd" "93b2f9d27724526c9d2c4b6e1822e802f7c91130" "20261206011911.810":
-  entity block_controller at 1( 0) + 0 on 29;
-  architecture rtl of block_controller at 28( 754) + 0 on 30;
-file "/Users/owenroush/Projects/ParallelIIR/rtl/" "src/block_worker.vhd" "a10ef35da7c87cd13289b25acbc9855b69b34f45" "20261206011911.566":
-  entity block_worker at 1( 0) + 0 on 27;
-  architecture rtl of block_worker at 39( 904) + 0 on 28;
-file "/Users/owenroush/Projects/ParallelIIR/rtl/" "src/serial_executor.vhd" "69ccf789a940362b5811bc32e6bc67027e4c9999" "20261206011911.499":
-  entity serial_executor at 1( 0) + 0 on 25;
-  architecture rtl of serial_executor at 25( 652) + 0 on 26;
-file "/Users/owenroush/Projects/ParallelIIR/rtl/" "src/sample_buf.vhd" "f907b03d7335ff3d463209590c6b43e3b434c217" "20261206011911.437":
-  entity sample_buf at 1( 0) + 0 on 23;
-  architecture rtl of sample_buf at 24( 626) + 0 on 24;
-file "/Users/owenroush/Projects/ParallelIIR/rtl/" "packages/parallel_iir.vhd" "789fa632ad19155f0611a415b5a20ff34386bc25" "20261206011911.358":
-  package parallel_iir at 1( 0) + 0 on 21 body;
-  package body parallel_iir at 25( 830) + 0 on 22;
-file "/Users/owenroush/Projects/ParallelIIR/rtl/" "src/top_unrolled.vhd" "52e4a1b7a2e8541c76e01ba0d00c3ceeb6dafae2" "20261206011912.012":
-  entity top_unrolled at 1( 0) + 0 on 33;
-  architecture rtl of top_unrolled at 24( 595) + 0 on 34;
+file "/Users/owenroush/Projects/ParallelIIR/rtl/" "src/top.vhd" "b5e2481d06572e31cc04a86a40f19599f8ed9e33" "20261216163418.318":
+  entity top at 1( 0) + 0 on 31;
+  architecture rtl of top at 24( 562) + 0 on 32;
+file "/Users/owenroush/Projects/ParallelIIR/rtl/" "testbenches/top_tb.vhd" "9dc21ae01a03a62fa414224dd2922d3d2ac91e05" "20261216163418.514":
+  entity top_tb at 1( 0) + 0 on 35;
+  architecture sim of top_tb at 26( 655) + 0 on 36;
