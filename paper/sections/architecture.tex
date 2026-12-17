@@ -1,0 +1,115 @@
+\section{Architecture}
+
+\subsection{Overview}
+
+\input{figures/overview}
+
+The design has $P$ workers,
+each with a serial executor, an $L$-entry BRAM sample buffer, and a gap table of
+$R$ lanes, and a single controller that sequences them. The workers run in
+lockstep: they receive the same commands, process the same number of samples, and
+finish each phase together, so the controller can treat them as one unit. Figure~\ref{fig:overview} shows the resulting schedule of one group.
+
+\subsection{Stream Interface}
+\label{sec:stream}
+
+The design exposes a $P$-lane input stream with valid/ready handshaking in the style of AXI4-Stream~\cite{axi4stream} and a
+$P$-lane output stream. Lane $j$ carries one $B$-bit sample per transfer to or
+from worker $j$.
+
+\paragraph{Input layout}
+Each worker consumes the $H$ warm-up samples preceding its block and then the
+block's $L$ samples, so the $t$-th input transfer, $t \in [0, H + L)$, carries
+\begin{equation}
+\text{lane } j:\quad x[jL - H + t],
+\label{eq:inlayout}
+\end{equation}
+with samples before the start of the stream taken as zero
+(Section~\ref{sec:replay}). Because each warm-up window overlaps the tail of the
+previous block, the last $H$ samples of every block are sent twice, and the input
+stream carries $P(H + L)$ samples for every $PL$ new ones. We assume this layout
+is produced upstream, for example by a buffer that interleaves a serial stream;
+it is not part of the measured design.
+
+\paragraph{Output layout}
+During \st{replay}, the $t$-th output transfer, $t \in [0, L)$, carries
+$y[jL + t]$ on lane $j$. The output has no ready signal, so the downstream
+consumer must accept one transfer per cycle during \st{replay}.
+
+\subsection{Worker Datapath}
+\label{sec:worker}
+
+\paragraph{Executor}
+Each worker's serial executor is a two-stage pipeline that evaluates
+\eqref{eq:recurrence} once per cycle. The first stage computes
+$c = m\,x + \rho$, which depends only on the input and so lies outside the
+feedback loop. The second stage implements \eqref{eq:remainder}: the new state
+and the remainder are the high and low bits of the same sum, so the loop is one
+constant multiply and one add. This loop, together with the multiplexer that loads an entry state for
+\st{replay}, is the critical path of the whole design, so H-Cert's $f_{\max}$
+is set by the same recurrence as the serial baseline
+(Section~\ref{sec:results}).
+
+A 3-bit tag travels through the pipeline with each sample, naming the phase that
+issued it and marking the phase's last sample. The worker acts on results by tag
+rather than by counting cycles, so its control logic stays correct when input
+gaps stall the pipeline.
+
+\paragraph{Build}
+Certification and table construction share one pass over the input. The executor
+starts from $0$ and runs the $H$ warm-up samples, ending at the lower rail $\ell$.
+It then continues over the block's $L$ samples without reloading, so it becomes
+the base of the gap table with $b_0 = \ell$ at no extra cost, while the lanes apply
+\eqref{eq:lane} and the samples are written to the buffer for replay.
+
+\paragraph{Lanes}
+Each lane stores the scaled gap $m\,g_i$ rather than $g_i$, so the test in
+\eqref{eq:lane} becomes the direct comparison $r_t < m\,g_i$ and the update
+subtracts the constant $m$. A lane is therefore a
+$\lceil \log_2(R+1) \rceil + \lceil \log_2 m \rceil$-bit register, one
+comparator, and one subtractor. Lane $0$ always holds $0$, since it coincides
+with the base, and is not built.
+
+\paragraph{Lookup}
+The lookup port implements \eqref{eq:chain}, recovering $g_{s-\ell}$ from its
+scaled lane by an exact division by the constant $m$. The result is registered,
+and each lookup takes two cycles.
+
+\subsection{Controller}
+\label{sec:ctrl}
+
+The controller is a small FSM. It broadcasts a build command and waits until
+every worker has drained its pipeline, then chains the $P$ lookups of
+\eqref{eq:chain} through the workers' lookup ports. It keeps $s_P$ as the next
+group's $s_0$ and broadcasts a replay command carrying each worker's entry state.
+By Theorem~\ref{thm:cert} every lookup hits, so the controller has no miss path;
+a simulation assertion checks this.
+
+\subsection{Throughput Model}
+\label{sec:throughput}
+
+With a continuous input, one group of $P$ blocks takes
+\begin{equation}
+T = \underbrace{H + L}_{\st{build}} + \underbrace{2P}_{\st{chain}}
+  + \underbrace{L}_{\st{replay}} + T_0
+\label{eq:cycles}
+\end{equation}
+cycles, where $T_0 = 11$ is a fixed overhead from FSM handoffs and pipeline
+fill. Equation \eqref{eq:cycles} matches the cycle counts measured in simulation
+exactly for every configuration we tested. The group produces $PL$ outputs, so
+the throughput is
+\begin{equation}
+\Theta = \frac{PL}{H + 2L + 2P + T_0}
+\;\xrightarrow{\;L \to \infty\;}\; \frac{P}{2}
+\label{eq:theta}
+\end{equation}
+samples per cycle.
+The limit is $P/2$ rather than $P$ because each worker's single executor spends
+$L$ cycles building and another $L$ replaying. $H$, $2P$, and $T_0$ are fixed
+costs that are amortized as $L$ grows. In samples per second, the throughput is
+$\Theta f_{\max}$, and the speedup over the serial filter is
+$\Theta f_{\max} / f_{\max}^{\text{serial}}$.
+
+A second executor per worker would allow the replay of one group to overlap the
+build of the next, raising the limit toward $P$ at the cost of one more
+multiply-add per worker. We leave this to future work.

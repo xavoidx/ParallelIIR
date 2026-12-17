@@ -1,0 +1,34 @@
+\begin{figure}[t]
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tikzpicture}[font=\footnotesize]
+\def\yb{0} \def\yt{0.6}
+\draw[fill=gray!15] (0.0,\yb) rectangle (1.4,\yt);
+\draw[fill=gray!30] (1.4,\yb) rectangle (4.2,\yt);
+\draw[fill=gray!55] (4.2,\yb) rectangle (5.2,\yt);
+\draw[fill=gray!15] (5.2,\yb) rectangle (8.0,\yt);
+
+\node at (0.7,0.3) {warm-up};
+\node at (2.8,0.3) {store, build table};
+\node at (4.7,0.3) {chain};
+\node at (6.6,0.3) {replay};
+
+\node[below] at (0.7,\yb) {$H$};
+\node[below] at (2.8,\yb) {$L$};
+\node[below] at (4.7,\yb) {$2P$};
+\node[below] at (6.6,\yb) {$L$};
+
+\draw[decorate, decoration={brace, amplitude=4pt}] (0.0,0.7) -- (4.2,0.7)
+  node[midway, above=4pt] {build (all workers in parallel)};
+\draw[decorate, decoration={brace, amplitude=4pt}] (4.2,0.7) -- (5.2,0.7)
+  node[midway, above=4pt] {serial};
+\draw[decorate, decoration={brace, amplitude=4pt}] (5.2,0.7) -- (8.0,0.7)
+  node[midway, above=4pt] {replay (parallel)};
+\end{tikzpicture}}
+\caption{Schedule of one group, in cycles. Each worker certifies its entry
+window over $H$ warm-up samples, then builds its gap table over the $L$ block
+samples. The controller chains $P$ lookups, and all workers then replay their
+blocks in parallel. A fixed pipeline overhead $T_0$
+(Section~\ref{sec:throughput}) is not shown.}
+\label{fig:overview}
+\end{figure}

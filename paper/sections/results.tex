@@ -1,0 +1,93 @@
+\section{Results}
+\label{sec:results}
+
+\subsection{Setup}
+All designs were implemented in Vivado 2019.2 on a Zynq UltraScale+
+\texttt{xczu5ev-sfvc784-2LV}, the die used by the KV260~\cite{ds925}, and are reported
+post-route. Zynq UltraScale+ RFSoC devices share the same programmable logic~\cite{ds926}, so the timing results carry over to the RFSoC applications described in Section~I. DSP inference was disabled so that every multiply-by-constant
+maps to LUTs and carry chains. Out-of-context synthesis mode was used. H-Cert was built with
+$P=32$ workers, $L=1024$, $B=16$, and $\alpha = 61/64$, giving $R=21$ and
+$H=179$ (Table~\ref{tab:rh}). The baselines are the serial recurrence and
+exact $U$-fold unrolling for $U\in\{2,4,8\}$, all with the same
+$A$, $D$, and $B$.
+
+We intentionally chose tight clock constraints for each design run, making the design fail to close the timing requirement. This was done so that Vivado would maximize timing optimization of the design throughout implementation and wouldn't stop once the clock constraint was met.
+We can then find best achievable clock period as $T - \mathrm{WNS}$, where $T$ is the
+constrained period and WNS the reported post-route worst negative slack~\cite{ug906}.
+
+
+
+\subsection{Timing and Throughput}
+Table~\ref{tab:impl} summarizes the results. The serial executor reaches
+\SI{423}{\mega\hertz}, one sample per cycle. Unrolling raises throughput
+only slightly: a least-squares fit of the period over $U \in \{2,4,8\}$ to
+$t_{\mathrm{ovh}} + U t_{\mathrm{step}}$ gives
+$t_{\mathrm{step}} \approx \SI{2.06}{\nano\second}$ and
+$t_{\mathrm{ovh}} \approx \SI{0.16}{\nano\second}$, so by
+\eqref{eq:unroll}, exact unrolling is bounded by
+$1/t_{\mathrm{step}} \approx \SI{486}{MS/s}$. At $U=8$ it already
+reaches \SI{481}{MS/s}, while its critical path grows to 54 logic
+levels.
+
+H-Cert closes at \SI{305}{\mega\hertz}. Its critical path is the
+accumulator loop inside a worker's serial executor, which is the same
+entity that limits the serial design (9 logic levels versus 8, the extra level being the multiplexer that
+loads an entry state). The controller, gap table, and lookup are not on the
+critical path. The rest of the difference comes from routing: 56\% of the
+path delay is routing, against 41\% in the standalone executor. 
+
+With $P=32$ and $L=1024$,
+\eqref{eq:cycles} gives $H+2L+2P+T_0 = 2302$ cycles per group, or
+$\Theta \approx 14.2$ samples per cycle, for a throughput of
+\SI{4.35}{GS/s}. That is $10.3\times$ the serial design and
+$8.9\times$ the bound on exact unrolling.
+
+\input{tables/impl}
+
+\subsection{Correctness}
+A Python reference model generates random input streams in the layout of
+\eqref{eq:inlayout} together with the expected outputs of the sequential
+filter, and a GHDL testbench drives the H-Cert RTL with these streams and
+compares every output sample. We ran 40 simulations over seven
+configurations covering $\alpha \in \{7/8, 15/16, 61/64, 63/64,
+253/256\}$, $B \in \{8, 12, 16\}$, $P \in \{8, 16, 32, 64\}$, and
+$L \in \{256, 512, 1024\}$, including the implemented configuration. Each
+configuration was run with continuous input and with the input valid on a
+random 60\% of cycles, to exercise stalls. Every run used the smallest
+certified horizon $H$ from \eqref{eq:horizon}. All 2{,}555{,}904 output
+samples matched the reference bit for bit, and no table lookup missed.
+
+The throughput model also matches the simulation exactly. With continuous
+input, the steady-state throughput of every configuration equals
+\eqref{eq:theta}; for the implemented configuration both are $14.235$
+samples per cycle.
+
+\subsection{Hardware Cost}
+Each worker uses about 545 LUTs, 384 flip-flops, and one BRAM18 for its
+$L$-sample buffer. Of those LUTs, about 195 are the serial executor and
+about 305 the $R+1$ gap-table lanes and lookup. The controller uses 1363
+LUTs and 540 flip-flops, and the stream interface 672 LUTs. In total,
+H-Cert uses 16.3\% of the device's LUTs and 5.5\% of its flip-flops. 
+Both of these grow linearly in $P$. The gap table scales with $R$. 
+
+Throughput is not free. H-Cert spends 4.4 LUTs per MS/s, against 0.19 for
+the serial design and 1.31 for $U=8$. Thus, in systems with many independent data streams, parallelizing across streams is much more hardware efficient. However, for bit-exact single-streams, H-Cert becomes the only way to improve throughput beyond the $\approx$\SI{486}{MS/s} unrolling bound, as its throughput can scale linearly with $P$. 
+
+\subsection{Latency}
+The first
+output leaves the design $1275$ cycles after the first input enters, or
+$4.18~\mu$s at $305$~MHz. This is $H + L + 2P + 8$ cycles. Since the warm-up
+samples of each lane are not outputs themselves, each sample of a block spends
+$L + 2P + 8 = 1096$ cycles ($3.59~\mu$s) inside the design from the cycle it
+arrives to the cycle its output leaves. The serial filter and the unrolled
+baselines, by comparison, produce each output one cycle after its input.
+
+This figure does not include the upstream buffer that produces the input layout
+of \eqref{eq:inlayout}. When the input arrives as a single serial stream, the
+last block of a group cannot start until $(P-1)L$ samples after the first, so the
+buffer holds up to $PL = 32{,}768$ samples. At the design's sustained rate this
+is one group period, $2302$ cycles or $7.54~\mu$s, bringing the end-to-end latency
+to roughly $11~\mu$s. Both terms grow linearly with $L$, while
+\eqref{eq:theta} needs $L \gg H$ to approach $P/2$, so the block length sets a
+direct trade between throughput and latency.
+

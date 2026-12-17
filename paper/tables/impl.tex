@@ -1,0 +1,18 @@
+\begin{table}[t]
+\centering
+\caption{Post-route implementation results on XCZU5EV-2LV
+($\alpha=61/64$, $B=16$, no DSPs). Speedup is relative to the serial design.}
+\label{tab:impl}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lrrrrrr}
+\toprule
+Design & $f$ (MHz) & MS/s & Speedup & LUT & BRAM18 & LUT/(MS/s) \\
+\midrule
+Serial         & 423.0 &  423 &  1.00$\times$ &    79 &  0 & 0.19 \\
+Unroll $U=2$   & 232.9 &  466 &  1.10$\times$ &   164 &  0 & 0.35 \\
+Unroll $U=4$   & 119.6 &  478 &  1.13$\times$ &   322 &  0 & 0.67 \\
+Unroll $U=8$   &  60.1 &  481 &  1.14$\times$ &   630 &  0 & 1.31 \\
+H-Cert $P=32$  & 305.3 & 4345 & 10.27$\times$ & 19120 & 32 & 4.40 \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,158 @@
+Copyright 1986-2019 Xilinx, Inc. All Rights Reserved.
+---------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2019.2 (win64) Build 2708876 Wed Nov  6 21:40:23 MST 2019
+| Date         : Wed Dec 16 13:08:39 2026
+| Host         : NAKA142-PC-07 running 64-bit major release  (build 9200)
+| Command      : report_utilization -hierarchical -hierarchical_depth 3 -file C:/Vivado/Reports/HCert_hier.rpt
+| Design       : top
+| Device       : xczu5evsfvc784-2LV
+| Design State : Routed
+---------------------------------------------------------------------------------------------------------------
+
+Utilization Design Information
+
+Table of Contents
+-----------------
+1. Utilization by Hierarchy
+
+1. Utilization by Hierarchy
+---------------------------
+
++----------------------+--------------------+------------+------------+---------+------+-------+--------+--------+------+--------------+
+|       Instance       |       Module       | Total LUTs | Logic LUTs | LUTRAMs | SRLs |  FFs  | RAMB36 | RAMB18 | URAM | DSP48 Blocks |
++----------------------+--------------------+------------+------------+---------+------+-------+--------+--------+------+--------------+
+| top                  |              (top) |      19120 |      19120 |       0 |    0 | 12828 |      0 |     32 |    0 |            0 |
+|   (top)              |              (top) |        672 |        672 |       0 |    0 |     0 |      0 |      0 |    0 |            0 |
+|   controller         |   block_controller |       1363 |       1363 |       0 |    0 |   540 |      0 |      0 |    0 |            0 |
+|   workers[0].BW      |       block_worker |        544 |        544 |       0 |    0 |   384 |      0 |      1 |    0 |            0 |
+|     (workers[0].BW)  |       block_worker |        305 |        305 |       0 |    0 |   331 |      0 |      0 |    0 |            0 |
+|     L_buffer         |      sample_buf_91 |         49 |         49 |       0 |    0 |     5 |      0 |      1 |    0 |            0 |
+|     SE               | serial_executor_92 |        193 |        193 |       0 |    0 |    48 |      0 |      0 |    0 |            0 |
+|   workers[10].BW     |     block_worker_0 |        552 |        552 |       0 |    0 |   384 |      0 |      1 |    0 |            0 |
+|     (workers[10].BW) |     block_worker_0 |        304 |        304 |       0 |    0 |   331 |      0 |      0 |    0 |            0 |
+|     L_buffer         |      sample_buf_89 |         49 |         49 |       0 |    0 |     5 |      0 |      1 |    0 |            0 |
+|     SE               | serial_executor_90 |        203 |        203 |       0 |    0 |    48 |      0 |      0 |    0 |            0 |
+|   workers[11].BW     |     block_worker_1 |        540 |        540 |       0 |    0 |   384 |      0 |      1 |    0 |            0 |
+|     (workers[11].BW) |     block_worker_1 |        304 |        304 |       0 |    0 |   331 |      0 |      0 |    0 |            0 |
+|     L_buffer         |      sample_buf_87 |         49 |         49 |       0 |    0 |     5 |      0 |      1 |    0 |            0 |
+|     SE               | serial_executor_88 |        190 |        190 |       0 |    0 |    48 |      0 |      0 |    0 |            0 |
+|   workers[12].BW     |     block_worker_2 |        546 |        546 |       0 |    0 |   384 |      0 |      1 |    0 |            0 |
+|     (workers[12].BW) |     block_worker_2 |        307 |        307 |       0 |    0 |   331 |      0 |      0 |    0 |            0 |
+|     L_buffer         |      sample_buf_85 |         49 |         49 |       0 |    0 |     5 |      0 |      1 |    0 |            0 |
+|     SE               | serial_executor_86 |        193 |        193 |       0 |    0 |    48 |      0 |      0 |    0 |            0 |
+|   workers[13].BW     |     block_worker_3 |        555 |        555 |       0 |    0 |   384 |      0 |      1 |    0 |            0 |
+|     (workers[13].BW) |     block_worker_3 |        308 |        308 |       0 |    0 |   331 |      0 |      0 |    0 |            0 |
+|     L_buffer         |      sample_buf_83 |         49 |         49 |       0 |    0 |     5 |      0 |      1 |    0 |            0 |
+|     SE               | serial_executor_84 |        201 |        201 |       0 |    0 |    48 |      0 |      0 |    0 |            0 |
+|   workers[14].BW     |     block_worker_4 |        544 |        544 |       0 |    0 |   384 |      0 |      1 |    0 |            0 |
+|     (workers[14].BW) |     block_worker_4 |        306 |        306 |       0 |    0 |   331 |      0 |      0 |    0 |            0 |
+|     L_buffer         |      sample_buf_81 |         49 |         49 |       0 |    0 |     5 |      0 |      1 |    0 |            0 |
+|     SE               | serial_executor_82 |        193 |        193 |       0 |    0 |    48 |      0 |      0 |    0 |            0 |
+|   workers[15].BW     |     block_worker_5 |        548 |        548 |       0 |    0 |   384 |      0 |      1 |    0 |            0 |
+|     (workers[15].BW) |     block_worker_5 |        305 |        305 |       0 |    0 |   331 |      0 |      0 |    0 |            0 |
+|     L_buffer         |      sample_buf_79 |         49 |         49 |       0 |    0 |     5 |      0 |      1 |    0 |            0 |
+|     SE               | serial_executor_80 |        196 |        196 |       0 |    0 |    48 |      0 |      0 |    0 |            0 |
+|   workers[16].BW     |     block_worker_6 |        544 |        544 |       0 |    0 |   384 |      0 |      1 |    0 |            0 |
+|     (workers[16].BW) |     block_worker_6 |        304 |        304 |       0 |    0 |   331 |      0 |      0 |    0 |            0 |
+|     L_buffer         |      sample_buf_77 |         49 |         49 |       0 |    0 |     5 |      0 |      1 |    0 |            0 |
+|     SE               | serial_executor_78 |        194 |        194 |       0 |    0 |    48 |      0 |      0 |    0 |            0 |
+|   workers[17].BW     |     block_worker_7 |        540 |        540 |       0 |    0 |   384 |      0 |      1 |    0 |            0 |
+|     (workers[17].BW) |     block_worker_7 |        304 |        304 |       0 |    0 |   331 |      0 |      0 |    0 |            0 |
+|     L_buffer         |      sample_buf_75 |         49 |         49 |       0 |    0 |     5 |      0 |      1 |    0 |            0 |
+|     SE               | serial_executor_76 |        190 |        190 |       0 |    0 |    48 |      0 |      0 |    0 |            0 |
+|   workers[18].BW     |     block_worker_8 |        545 |        545 |       0 |    0 |   384 |      0 |      1 |    0 |            0 |
+|     (workers[18].BW) |     block_worker_8 |        307 |        307 |       0 |    0 |   331 |      0 |      0 |    0 |            0 |
+|     L_buffer         |      sample_buf_73 |         49 |         49 |       0 |    0 |     5 |      0 |      1 |    0 |            0 |
+|     SE               | serial_executor_74 |        192 |        192 |       0 |    0 |    48 |      0 |      0 |    0 |            0 |
+|   workers[19].BW     |     block_worker_9 |        543 |        543 |       0 |    0 |   384 |      0 |      1 |    0 |            0 |
+|     (workers[19].BW) |     block_worker_9 |        306 |        306 |       0 |    0 |   331 |      0 |      0 |    0 |            0 |
+|     L_buffer         |      sample_buf_71 |         49 |         49 |       0 |    0 |     5 |      0 |      1 |    0 |            0 |
+|     SE               | serial_executor_72 |        192 |        192 |       0 |    0 |    48 |      0 |      0 |    0 |            0 |
+|   workers[1].BW      |    block_worker_10 |        546 |        546 |       0 |    0 |   384 |      0 |      1 |    0 |            0 |
+|     (workers[1].BW)  |    block_worker_10 |        307 |        307 |       0 |    0 |   331 |      0 |      0 |    0 |            0 |
+|     L_buffer         |      sample_buf_69 |         49 |         49 |       0 |    0 |     5 |      0 |      1 |    0 |            0 |
+|     SE               | serial_executor_70 |        193 |        193 |       0 |    0 |    48 |      0 |      0 |    0 |            0 |
+|   workers[20].BW     |    block_worker_11 |        543 |        543 |       0 |    0 |   384 |      0 |      1 |    0 |            0 |
+|     (workers[20].BW) |    block_worker_11 |        302 |        302 |       0 |    0 |   331 |      0 |      0 |    0 |            0 |
+|     L_buffer         |      sample_buf_67 |         49 |         49 |       0 |    0 |     5 |      0 |      1 |    0 |            0 |
+|     SE               | serial_executor_68 |        195 |        195 |       0 |    0 |    48 |      0 |      0 |    0 |            0 |
+|   workers[21].BW     |    block_worker_12 |        543 |        543 |       0 |    0 |   384 |      0 |      1 |    0 |            0 |
+|     (workers[21].BW) |    block_worker_12 |        305 |        305 |       0 |    0 |   331 |      0 |      0 |    0 |            0 |
+|     L_buffer         |      sample_buf_65 |         49 |         49 |       0 |    0 |     5 |      0 |      1 |    0 |            0 |
+|     SE               | serial_executor_66 |        193 |        193 |       0 |    0 |    48 |      0 |      0 |    0 |            0 |
+|   workers[22].BW     |    block_worker_13 |        547 |        547 |       0 |    0 |   384 |      0 |      1 |    0 |            0 |
+|     (workers[22].BW) |    block_worker_13 |        307 |        307 |       0 |    0 |   331 |      0 |      0 |    0 |            0 |
+|     L_buffer         |      sample_buf_63 |         49 |         49 |       0 |    0 |     5 |      0 |      1 |    0 |            0 |
+|     SE               | serial_executor_64 |        195 |        195 |       0 |    0 |    48 |      0 |      0 |    0 |            0 |
+|   workers[23].BW     |    block_worker_14 |        544 |        544 |       0 |    0 |   384 |      0 |      1 |    0 |            0 |
+|     (workers[23].BW) |    block_worker_14 |        306 |        306 |       0 |    0 |   331 |      0 |      0 |    0 |            0 |
+|     L_buffer         |      sample_buf_61 |         49 |         49 |       0 |    0 |     5 |      0 |      1 |    0 |            0 |
+|     SE               | serial_executor_62 |        193 |        193 |       0 |    0 |    48 |      0 |      0 |    0 |            0 |
+|   workers[24].BW     |    block_worker_15 |        547 |        547 |       0 |    0 |   384 |      0 |      1 |    0 |            0 |
+|     (workers[24].BW) |    block_worker_15 |        305 |        305 |       0 |    0 |   331 |      0 |      0 |    0 |            0 |
+|     L_buffer         |      sample_buf_59 |         49 |         49 |       0 |    0 |     5 |      0 |      1 |    0 |            0 |
+|     SE               | serial_executor_60 |        197 |        197 |       0 |    0 |    48 |      0 |      0 |    0 |            0 |
+|   workers[25].BW     |    block_worker_16 |        544 |        544 |       0 |    0 |   384 |      0 |      1 |    0 |            0 |
+|     (workers[25].BW) |    block_worker_16 |        305 |        305 |       0 |    0 |   331 |      0 |      0 |    0 |            0 |
+|     L_buffer         |      sample_buf_57 |         49 |         49 |       0 |    0 |     5 |      0 |      1 |    0 |            0 |
+|     SE               | serial_executor_58 |        192 |        192 |       0 |    0 |    48 |      0 |      0 |    0 |            0 |
+|   workers[26].BW     |    block_worker_17 |        544 |        544 |       0 |    0 |   384 |      0 |      1 |    0 |            0 |
+|     (workers[26].BW) |    block_worker_17 |        307 |        307 |       0 |    0 |   331 |      0 |      0 |    0 |            0 |
+|     L_buffer         |      sample_buf_55 |         49 |         49 |       0 |    0 |     5 |      0 |      1 |    0 |            0 |
+|     SE               | serial_executor_56 |        191 |        191 |       0 |    0 |    48 |      0 |      0 |    0 |            0 |
+|   workers[27].BW     |    block_worker_18 |        538 |        538 |       0 |    0 |   384 |      0 |      1 |    0 |            0 |
+|     (workers[27].BW) |    block_worker_18 |        304 |        304 |       0 |    0 |   331 |      0 |      0 |    0 |            0 |
+|     L_buffer         |      sample_buf_53 |         49 |         49 |       0 |    0 |     5 |      0 |      1 |    0 |            0 |
+|     SE               | serial_executor_54 |        190 |        190 |       0 |    0 |    48 |      0 |      0 |    0 |            0 |
+|   workers[28].BW     |    block_worker_19 |        545 |        545 |       0 |    0 |   384 |      0 |      1 |    0 |            0 |
+|     (workers[28].BW) |    block_worker_19 |        302 |        302 |       0 |    0 |   331 |      0 |      0 |    0 |            0 |
+|     L_buffer         |      sample_buf_51 |         49 |         49 |       0 |    0 |     5 |      0 |      1 |    0 |            0 |
+|     SE               | serial_executor_52 |        197 |        197 |       0 |    0 |    48 |      0 |      0 |    0 |            0 |
+|   workers[29].BW     |    block_worker_20 |        537 |        537 |       0 |    0 |   384 |      0 |      1 |    0 |            0 |
+|     (workers[29].BW) |    block_worker_20 |        303 |        303 |       0 |    0 |   331 |      0 |      0 |    0 |            0 |
+|     L_buffer         |      sample_buf_49 |         49 |         49 |       0 |    0 |     5 |      0 |      1 |    0 |            0 |
+|     SE               | serial_executor_50 |        189 |        189 |       0 |    0 |    48 |      0 |      0 |    0 |            0 |
+|   workers[2].BW      |    block_worker_21 |        551 |        551 |       0 |    0 |   384 |      0 |      1 |    0 |            0 |
+|     (workers[2].BW)  |    block_worker_21 |        308 |        308 |       0 |    0 |   331 |      0 |      0 |    0 |            0 |
+|     L_buffer         |      sample_buf_47 |         49 |         49 |       0 |    0 |     5 |      0 |      1 |    0 |            0 |
+|     SE               | serial_executor_48 |        198 |        198 |       0 |    0 |    48 |      0 |      0 |    0 |            0 |
+|   workers[30].BW     |    block_worker_22 |        545 |        545 |       0 |    0 |   384 |      0 |      1 |    0 |            0 |
+|     (workers[30].BW) |    block_worker_22 |        303 |        303 |       0 |    0 |   331 |      0 |      0 |    0 |            0 |
+|     L_buffer         |      sample_buf_45 |         49 |         49 |       0 |    0 |     5 |      0 |      1 |    0 |            0 |
+|     SE               | serial_executor_46 |        196 |        196 |       0 |    0 |    48 |      0 |      0 |    0 |            0 |
+|   workers[31].BW     |    block_worker_23 |        547 |        547 |       0 |    0 |   384 |      0 |      1 |    0 |            0 |
+|     (workers[31].BW) |    block_worker_23 |        310 |        310 |       0 |    0 |   331 |      0 |      0 |    0 |            0 |
+|     L_buffer         |      sample_buf_43 |         49 |         49 |       0 |    0 |     5 |      0 |      1 |    0 |            0 |
+|     SE               | serial_executor_44 |        192 |        192 |       0 |    0 |    48 |      0 |      0 |    0 |            0 |
+|   workers[3].BW      |    block_worker_24 |        539 |        539 |       0 |    0 |   384 |      0 |      1 |    0 |            0 |
+|     (workers[3].BW)  |    block_worker_24 |        304 |        304 |       0 |    0 |   331 |      0 |      0 |    0 |            0 |
+|     L_buffer         |      sample_buf_41 |         49 |         49 |       0 |    0 |     5 |      0 |      1 |    0 |            0 |
+|     SE               | serial_executor_42 |        190 |        190 |       0 |    0 |    48 |      0 |      0 |    0 |            0 |
+|   workers[4].BW      |    block_worker_25 |        556 |        556 |       0 |    0 |   384 |      0 |      1 |    0 |            0 |
+|     (workers[4].BW)  |    block_worker_25 |        309 |        309 |       0 |    0 |   331 |      0 |      0 |    0 |            0 |
+|     L_buffer         |      sample_buf_39 |         49 |         49 |       0 |    0 |     5 |      0 |      1 |    0 |            0 |
+|     SE               | serial_executor_40 |        201 |        201 |       0 |    0 |    48 |      0 |      0 |    0 |            0 |
+|   workers[5].BW      |    block_worker_26 |        556 |        556 |       0 |    0 |   384 |      0 |      1 |    0 |            0 |
+|     (workers[5].BW)  |    block_worker_26 |        308 |        308 |       0 |    0 |   331 |      0 |      0 |    0 |            0 |
+|     L_buffer         |      sample_buf_37 |         49 |         49 |       0 |    0 |     5 |      0 |      1 |    0 |            0 |
+|     SE               | serial_executor_38 |        201 |        201 |       0 |    0 |    48 |      0 |      0 |    0 |            0 |
+|   workers[6].BW      |    block_worker_27 |        551 |        551 |       0 |    0 |   384 |      0 |      1 |    0 |            0 |
+|     (workers[6].BW)  |    block_worker_27 |        308 |        308 |       0 |    0 |   331 |      0 |      0 |    0 |            0 |
+|     L_buffer         |      sample_buf_35 |         49 |         49 |       0 |    0 |     5 |      0 |      1 |    0 |            0 |
+|     SE               | serial_executor_36 |        198 |        198 |       0 |    0 |    48 |      0 |      0 |    0 |            0 |
+|   workers[7].BW      |    block_worker_28 |        540 |        540 |       0 |    0 |   384 |      0 |      1 |    0 |            0 |
+|     (workers[7].BW)  |    block_worker_28 |        305 |        305 |       0 |    0 |   331 |      0 |      0 |    0 |            0 |
+|     L_buffer         |      sample_buf_33 |         49 |         49 |       0 |    0 |     5 |      0 |      1 |    0 |            0 |
+|     SE               | serial_executor_34 |        189 |        189 |       0 |    0 |    48 |      0 |      0 |    0 |            0 |
+|   workers[8].BW      |    block_worker_29 |        545 |        545 |       0 |    0 |   384 |      0 |      1 |    0 |            0 |
+|     (workers[8].BW)  |    block_worker_29 |        306 |        306 |       0 |    0 |   331 |      0 |      0 |    0 |            0 |
+|     L_buffer         |      sample_buf_31 |         49 |         49 |       0 |    0 |     5 |      0 |      1 |    0 |            0 |
+|     SE               | serial_executor_32 |        195 |        195 |       0 |    0 |    48 |      0 |      0 |    0 |            0 |
+|   workers[9].BW      |    block_worker_30 |        554 |        554 |       0 |    0 |   384 |      0 |      1 |    0 |            0 |
+|     (workers[9].BW)  |    block_worker_30 |        307 |        307 |       0 |    0 |   331 |      0 |      0 |    0 |            0 |
+|     L_buffer         |         sample_buf |         49 |         49 |       0 |    0 |     5 |      0 |      1 |    0 |            0 |
+|     SE               |    serial_executor |        202 |        202 |       0 |    0 |    48 |      0 |      0 |    0 |            0 |
++----------------------+--------------------+------------+------------+---------+------+-------+--------+--------+------+--------------+
+* Note: The sum of lower-level cells may be larger than their parent cells total, due to cross-hierarchy LUT combining
+
+

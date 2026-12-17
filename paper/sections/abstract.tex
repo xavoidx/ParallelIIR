@@ -1,0 +1,15 @@
+\begin{abstract}
+\boldmath
+IIR filters are known to resist parallelism due to
+their state dependency. Existing methods of speeding up these
+filters on fixed-point hardware either don’t preserve bit-exactness
+or quickly stop scaling with more hardware. We present H-Cert, a block-parallel method for computing one-pole IIR filters
+on fixed-point hardware while preserving bit-exactness. By exploiting the monotonicity and contraction of
+the state transfer function of a block, a warm up on the $H$ samples preceding a block allows us to contract the range of true possible entry states to a small dead zone $R$, where $H$ and $R$ are computed at design time. A compact shared-base gap table then maps every certified entry state to its exit state, allowing $P$ workers to process blocks in
+parallel and chain their lookups to recover each block's true entry state. H-Cert's throughput approaches $P/2$ samples per cycle. On a Zynq UltraScale+ XCZU5EV,
+our streaming implementation with $P = 32$ reaches $4.35$~GS/s, which is
+$10.3\times$ the serial filter.
+Every output
+matches the sequential filter bit for bit, at a cost of $19{,}120$ LUTs and about
+$3.6~\mu$s of latency.
+\end{abstract}

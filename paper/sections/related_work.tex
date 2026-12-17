@@ -1,0 +1,24 @@
+\section{Related Work}
+\label{sec:relatedwork}
+
+\paragraph{Parallel recurrences}
+Block processing and look-ahead pipelining for recursive filters have been explored by Parhi and Messerschmitt~\cite{parhi1989}. Linear recurrences more
+generally can be evaluated as parallel prefix computations~\cite{blelloch1990,
+ladnerfischer1980}. GPU recursive filtering~\cite{nehab2011, chaurasia2015,
+maleki2018} applies the same idea at scale; Chaurasia et al.\ also replay each
+block from its resolved entry state, as we do with H-Cert. These examples assume the recurrence is linear, changing where rounding occurs, and thus are not bit-exact with \eqref{eq:recurrence}, as previously discussed. Recent CPU and GPU work resolves cascaded biquads by superposition in floating point~\cite{zhai2026} and is likewise validated to a tolerance rather than bit for bit.
+
+\paragraph{Transfer maps and convergence}
+Representing a block of state-dependent computation by an entry-state to exit-state lookup map and computing those maps in parallel was developed for finite-state machines by Mytkowicz et al.~\cite{mytkowicz2014}, who also noted that for blocks like these, the range of possible entry states generally shrinks to a few states, reducing the work needed to represent it. Other related work restricts the possible entry states or speculates on what those states may be as a property of the incoming data~\cite{sinya2013, ko2012}. H-Cert differs here, as the horizon size $H$ and the max table size $R$ are computed at design time and are not dependent on incoming sample data.
+
+\paragraph{Quantizer loops}
+Parhi~\cite{parhi1991quant} extends this work to quantizer loops and bit-exactness. However, his precompute-and-select approach enumerates every possible quantizer output, which scales exponentially with bit-width; a $B$-bit rounded state would require $2^B$ candidates, whereas H-Cert's certificate caps the maximum number of candidates at $R+1$.
+
+\paragraph{Monotone coupling} Bounding every entry-state to exit-state trajectory of a monotone system based on its extreme input range is the sandwiching argument of coupling from the past~\cite{proppwilson1996}. Those methods differ from H-Cert, as the coalescence of states is random and detected, whereas in H-Cert, the rails are deterministically bounded by $H$, and the detection of coalescence is not needed; it is calculated at design time and bounded by $R+1$.
+
+\paragraph{FPGA implementations}
+Papadantonakis et al.~\cite{papadantonakis2005} pipeline saturated accumulation
+on FPGAs by showing that saturating additions $\min(\max(y + x, m), M)$ are closed
+under composition: the composition of two is another of the same form with new
+parameters, which makes the operation associative and allows an exact
+parallel-prefix evaluation. The rounded recurrence in \eqref{eq:recurrence} has no such closed form, which is the gap that the certificate and lookup table fill. Closest in target, Huszabianlou et al.~\cite{huszabianlou2026} run IIR flux-predistortion filters at \SI{1}{GS/s} on an RFSoC using look-ahead, choosing word widths to meet an error bound rather than to match the serial filter exactly.

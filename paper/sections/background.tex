@@ -1,0 +1,112 @@
+\section{Background}
+\label{sec:background}
+
+We write \eqref{eq:recurrence} as $y[n] = f(y[n-1], x[n])$ with
+\begin{equation}
+f(y, x) = \left\lfloor \frac{A\,y + m\,x + \rho}{D} \right\rfloor ,
+\label{eq:f}
+\end{equation}
+with $0 \le A < D$ and $m = D - A$.
+
+\subsection{Monotonicity and Range}
+
+\begin{lemma}
+\label{lem:monotone}
+$f$ is nondecreasing in both $y$ and $x$, and
+$f(y, x) \in [0, 2^B - 1]$ whenever $y, x \in [0, 2^B - 1]$.
+\end{lemma}
+
+\begin{proof}
+$A \ge 0$, $m > 0$, and the floor is nondecreasing, so $f$ is nondecreasing
+in each argument. The range then follows from the extremes:
+$f(0,0) = \lfloor \rho/D \rfloor = 0$ and
+$f(2^B-1, 2^B-1) = \lfloor (D(2^B-1) + D/2)/D \rfloor = 2^B - 1$.
+\end{proof}
+
+Monotonicity means that for a fixed input sequence, trajectories started from
+different states never cross: if $y_1 \le y_2$, then
+$f(y_1, x) \le f(y_2, x)$ at every step. The range result means the recurrence
+never overflows, so no saturation logic is needed.
+
+\subsection{Contraction}
+
+\begin{lemma}
+\label{lem:gap}
+Let $y_1 \le y_2$ with gap $g = y_2 - y_1$. For any input $x$, the next gap
+$g' = f(y_2, x) - f(y_1, x)$ satisfies
+\begin{equation}
+0 \le g' \le \left\lceil \frac{A\,g}{D} \right\rceil .
+\label{eq:gap}
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+The lower bound is Lemma~\ref{lem:monotone}. For the upper bound, apply
+\eqref{eq:recurrence} to both states:
+\begin{equation*}
+g' = \left\lfloor \frac{A\,y_2 + m\,x + \rho}{D} \right\rfloor
+   - \left\lfloor \frac{A\,y_1 + m\,x + \rho}{D} \right\rfloor .
+\end{equation*}
+Substituting $y_2 = y_1 + g$ into the first term gives
+\begin{align*}
+g' &= \left\lfloor \frac{A\,y_1 + m\,x + \rho}{D} + \frac{A\,g}{D} \right\rfloor
+   - \left\lfloor \frac{A\,y_1 + m\,x + \rho}{D} \right\rfloor \\
+   &= \lfloor a + b \rfloor - \lfloor a \rfloor ,
+\end{align*}
+where $a = (A y_1 + m x + \rho)/D$ and $b = A g / D \ge 0$. Writing
+$a = \lfloor a \rfloor + \phi$ with $0 \le \phi < 1$, the integer part
+$\lfloor a \rfloor$ passes through the floor and cancels, leaving
+\begin{equation*}
+g' = \lfloor \phi + b \rfloor \le \lceil b \rceil ,
+\end{equation*}
+since $\phi + b < 1 + b$.
+\end{proof}
+
+The bound in \eqref{eq:gap} does not depend on $x$, so it holds for every input
+history. Since $A < D$, we have $A g / D \le g$ and therefore
+$\lceil A g / D \rceil \le g$: each step either shrinks the gap or leaves the
+bound unchanged at $g$. Because $\lceil u \rceil = g$ exactly when
+$g - 1 < u \le g$, the bound stalls when
+\begin{equation}
+\frac{A\,g}{D} > g - 1
+\;\Longleftrightarrow\;
+D > (D - A)\,g
+\;\Longleftrightarrow\;
+m\,g < D ,
+\label{eq:stall}
+\end{equation}
+and guarantees $g' \le g - 1$ otherwise.
+
+\subsection{Dead Zone}
+
+Since $g$ is an integer, \eqref{eq:stall} holds exactly when
+$m g \le D - 1$, that is, when $g$ is at most
+\begin{equation}
+R = \left\lfloor \frac{D - 1}{m} \right\rfloor .
+\label{eq:deadzone}
+\end{equation}
+Any gap larger than $R$ is guaranteed to shrink by at least one per step, while
+for $g \le R$, \eqref{eq:gap} only guarantees $g' \le g$. Gaps of this size
+can persist indefinitely: with a constant input, every state in a band of up
+to $R+1$ consecutive values is a fixed point of $f$. This is the dead band of
+quantized recursive filters~\cite{jackson1969, parkerhess1971}; it is a consequence of rounding and
+does not occur in exact arithmetic.
+
+\subsection{Block Decomposition}
+
+Split the input into blocks of length $L$ and let $s_{\text{entry, }j}$ be the state entering
+block $j$. The block applies $L$ steps of $f$, which defines a transfer map
+\begin{equation}
+\begin{split}
+    F_j(s) &= f(\cdots f(f(s, x[jL]), x[jL+1]) \cdots, x[jL+L-1]), \\
+    s_{\text{exit, }j} &= F_j(s_{\text{entry, }j}) = s_{\text{entry, }j+1}.
+\end{split}
+\label{eq:transfer}
+\end{equation}
+Each $F_j$ depends only on the inputs of block $j$, so all of them can be
+constructed in parallel, as in data-parallel finite-state machines~\cite{mytkowicz2014}. As a composition of nondecreasing functions, each
+$F_j$ is itself nondecreasing. Once $s_j$ is known, block $j$ can be replayed
+from $s_j$ to produce its outputs exactly.
+
+The difficulty is representing $F_j$. A direct table has $2^B$ entries per block,
+which is infeasible beyond small word widths. Thus, we now tackle calculating the minimum warm-up size $H$ to achieve a contracted range of entry states of size $R+1$, allowing for small $F_j$ tables.

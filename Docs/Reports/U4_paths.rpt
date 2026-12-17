@@ -1,0 +1,660 @@
+Copyright 1986-2019 Xilinx, Inc. All Rights Reserved.
+------------------------------------------------------------------------------------------------
+| Tool Version      : Vivado v.2019.2 (win64) Build 2708876 Wed Nov  6 21:40:23 MST 2019
+| Date              : Wed Dec 16 12:53:50 2026
+| Host              : NAKA142-PC-07 running 64-bit major release  (build 9200)
+| Command           : report_timing -max_paths 5 -nworst 1 -file C:/Vivado/Reports/U4_paths.rpt
+| Design            : top_unrolled
+| Device            : xczu5ev-sfvc784
+| Speed File        : -2LV  PRODUCTION 1.26 08-13-2019
+| Temperature Grade : E
+------------------------------------------------------------------------------------------------
+
+Timing Report
+
+Slack (VIOLATED) :        -0.562ns  (required time - arrival time)
+  Source:                 acc_r_reg[3][2]/C
+                            (rising edge-triggered cell FDRE clocked by clk  {rise@0.000ns fall@3.900ns period=7.800ns})
+  Destination:            acc_r_reg[3][15]/D
+                            (rising edge-triggered cell FDRE clocked by clk  {rise@0.000ns fall@3.900ns period=7.800ns})
+  Path Group:             clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            7.800ns  (clk rise@7.800ns - clk rise@0.000ns)
+  Data Path Delay:        8.359ns  (logic 4.358ns (52.135%)  route 4.001ns (47.865%))
+  Logic Levels:           26  (CARRY8=17 LUT2=5 LUT3=1 LUT6=3)
+  Clock Path Skew:        -0.012ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    0.029ns = ( 7.829 - 7.800 ) 
+    Source Clock Delay      (SCD):    0.041ns
+    Clock Pessimism Removal (CPR):    0.000ns
+  Clock Uncertainty:      0.035ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Total Input Jitter      (TIJ):    0.000ns
+    Discrete Jitter          (DJ):    0.000ns
+    Phase Error              (PE):    0.000ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk rise edge)        0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=64, unset)           0.041     0.041    clk
+    SLICE_X11Y50         FDRE                                         r  acc_r_reg[3][2]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X11Y50         FDRE (Prop_BFF_SLICEL_C_Q)
+                                                      0.113     0.154 r  acc_r_reg[3][2]/Q
+                         net (fo=8, routed)           0.133     0.287    data_out[3][2]
+    SLICE_X11Y49         LUT2 (Prop_E6LUT_SLICEL_I1_O)
+                                                      0.223     0.510 r  acc_r[0][1]_i_25/O
+                         net (fo=1, routed)           0.011     0.521    acc_r[0][1]_i_25_n_0
+    SLICE_X11Y49         CARRY8 (Prop_CARRY8_SLICEL_S[4]_CO[7])
+                                                      0.232     0.753 r  acc_r_reg[0][1]_i_20/CO[7]
+                         net (fo=1, routed)           0.030     0.783    acc_r_reg[0][1]_i_20_n_0
+    SLICE_X11Y50         CARRY8 (Prop_CARRY8_SLICEL_CI_O[2])
+                                                      0.093     0.876 r  acc_r_reg[0][15]_i_20/O[2]
+                         net (fo=3, routed)           0.278     1.154    acc_r_reg[0][15]_i_20_n_13
+    SLICE_X12Y51         LUT3 (Prop_H6LUT_SLICEM_I0_O)
+                                                      0.060     1.214 r  acc_r[0][9]_i_15/O
+                         net (fo=1, routed)           0.234     1.448    acc_r[0][9]_i_15_n_0
+    SLICE_X12Y50         CARRY8 (Prop_CARRY8_SLICEM_DI[3]_O[5])
+                                                      0.268     1.716 r  acc_r_reg[0][9]_i_2/O[5]
+                         net (fo=2, routed)           0.221     1.937    acc_r_reg[0][9]_i_2_n_10
+    SLICE_X11Y47         LUT2 (Prop_F6LUT_SLICEL_I0_O)
+                                                      0.081     2.018 r  acc_r[0][9]_i_5/O
+                         net (fo=1, routed)           0.015     2.033    acc_r[0][9]_i_5_n_0
+    SLICE_X11Y47         CARRY8 (Prop_CARRY8_SLICEL_S[5]_CO[7])
+                                                      0.232     2.265 r  acc_r_reg[0][9]_i_1/CO[7]
+                         net (fo=1, routed)           0.030     2.295    acc_r_reg[0][9]_i_1_n_0
+    SLICE_X11Y48         CARRY8 (Prop_CARRY8_SLICEL_CI_O[1])
+                                                      0.114     2.409 r  acc_r_reg[0][15]_i_3/O[1]
+                         net (fo=10, routed)          0.450     2.859    acc_n[0][11]
+    SLICE_X12Y47         CARRY8 (Prop_CARRY8_SLICEM_DI[3]_O[5])
+                                                      0.268     3.127 r  acc_r_reg[1][15]_i_18/O[5]
+                         net (fo=3, routed)           0.308     3.435    acc_r_reg[1][15]_i_18_n_10
+    SLICE_X14Y46         LUT6 (Prop_F6LUT_SLICEL_I4_O)
+                                                      0.081     3.516 r  acc_r[1][9]_i_21/O
+                         net (fo=1, routed)           0.015     3.531    acc_r[1][9]_i_21_n_0
+    SLICE_X14Y46         CARRY8 (Prop_CARRY8_SLICEL_S[5]_CO[7])
+                                                      0.232     3.763 r  acc_r_reg[1][9]_i_2/CO[7]
+                         net (fo=1, routed)           0.030     3.793    acc_r_reg[1][9]_i_2_n_0
+    SLICE_X14Y47         CARRY8 (Prop_CARRY8_SLICEL_CI_O[0])
+                                                      0.078     3.871 r  acc_r_reg[1][15]_i_2/O[0]
+                         net (fo=2, routed)           0.289     4.160    P[16]
+    SLICE_X15Y47         LUT2 (Prop_A6LUT_SLICEL_I0_O)
+                                                      0.082     4.242 r  acc_r[1][15]_i_4/O
+                         net (fo=1, routed)           0.014     4.256    acc_r[1][15]_i_4_n_0
+    SLICE_X15Y47         CARRY8 (Prop_CARRY8_SLICEL_S[0]_O[3])
+                                                      0.201     4.457 r  acc_r_reg[1][15]_i_1/O[3]
+                         net (fo=10, routed)          0.173     4.630    acc_n[1][13]
+    SLICE_X15Y49         LUT2 (Prop_F6LUT_SLICEL_I0_O)
+                                                      0.187     4.817 r  acc_r[2][15]_i_22/O
+                         net (fo=1, routed)           0.015     4.832    acc_r[2][15]_i_22_n_0
+    SLICE_X15Y49         CARRY8 (Prop_CARRY8_SLICEL_S[5]_CO[7])
+                                                      0.232     5.064 r  acc_r_reg[2][15]_i_18/CO[7]
+                         net (fo=1, routed)           0.030     5.094    acc_r_reg[2][15]_i_18_n_0
+    SLICE_X15Y50         CARRY8 (Prop_CARRY8_SLICEL_CI_O[2])
+                                                      0.093     5.187 r  acc_r_reg[2][15]_i_17/O[2]
+                         net (fo=3, routed)           0.319     5.506    acc_r_reg[2][15]_i_17_n_13
+    SLICE_X16Y52         LUT6 (Prop_C6LUT_SLICEL_I4_O)
+                                                      0.150     5.656 r  acc_r[2][15]_i_13/O
+                         net (fo=1, routed)           0.015     5.671    acc_r[2][15]_i_13_n_0
+    SLICE_X16Y52         CARRY8 (Prop_CARRY8_SLICEL_S[2]_O[5])
+                                                      0.278     5.949 r  acc_r_reg[2][15]_i_2/O[5]
+                         net (fo=1, routed)           0.428     6.377    acc_r_reg[2][15]_i_2_n_10
+    SLICE_X15Y53         CARRY8 (Prop_CARRY8_SLICEL_S[5]_O[5])
+                                                      0.087     6.464 r  acc_r_reg[2][15]_i_1/O[5]
+                         net (fo=8, routed)           0.262     6.726    acc_n[2][15]
+    SLICE_X14Y54         LUT2 (Prop_H6LUT_SLICEL_I0_O)
+                                                      0.058     6.784 r  acc_r[3][15]_i_20/O
+                         net (fo=1, routed)           0.015     6.799    acc_r[3][15]_i_20_n_0
+    SLICE_X14Y54         CARRY8 (Prop_CARRY8_SLICEL_S[7]_CO[7])
+                                                      0.172     6.971 r  acc_r_reg[3][15]_i_18/CO[7]
+                         net (fo=1, routed)           0.030     7.001    acc_r_reg[3][15]_i_18_n_0
+    SLICE_X14Y55         CARRY8 (Prop_CARRY8_SLICEL_CI_O[1])
+                                                      0.106     7.107 r  acc_r_reg[3][15]_i_17/O[1]
+                         net (fo=3, routed)           0.173     7.280    acc_r_reg[3][15]_i_17_n_14
+    SLICE_X13Y55         LUT6 (Prop_B6LUT_SLICEM_I4_O)
+                                                      0.225     7.505 r  acc_r[3][15]_i_14/O
+                         net (fo=1, routed)           0.022     7.527    acc_r[3][15]_i_14_n_0
+    SLICE_X13Y55         CARRY8 (Prop_CARRY8_SLICEM_S[1]_O[5])
+                                                      0.333     7.860 r  acc_r_reg[3][15]_i_2/O[5]
+                         net (fo=1, routed)           0.428     8.288    acc_r_reg[3][15]_i_2_n_10
+    SLICE_X11Y55         CARRY8 (Prop_CARRY8_SLICEL_S[5]_O[5])
+                                                      0.079     8.367 r  acc_r_reg[3][15]_i_1/O[5]
+                         net (fo=1, routed)           0.033     8.400    acc_n[3][15]
+    SLICE_X11Y55         FDRE                                         r  acc_r_reg[3][15]/D
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk rise edge)        7.800     7.800 r  
+                                                      0.000     7.800 r  clk (IN)
+                         net (fo=64, unset)           0.029     7.829    clk
+    SLICE_X11Y55         FDRE                                         r  acc_r_reg[3][15]/C
+                         clock pessimism              0.000     7.829    
+                         clock uncertainty           -0.035     7.794    
+    SLICE_X11Y55         FDRE (Setup_FFF_SLICEL_C_D)
+                                                      0.044     7.838    acc_r_reg[3][15]
+  -------------------------------------------------------------------
+                         required time                          7.838    
+                         arrival time                          -8.400    
+  -------------------------------------------------------------------
+                         slack                                 -0.562    
+
+Slack (VIOLATED) :        -0.509ns  (required time - arrival time)
+  Source:                 acc_r_reg[3][2]/C
+                            (rising edge-triggered cell FDRE clocked by clk  {rise@0.000ns fall@3.900ns period=7.800ns})
+  Destination:            acc_r_reg[3][14]/D
+                            (rising edge-triggered cell FDRE clocked by clk  {rise@0.000ns fall@3.900ns period=7.800ns})
+  Path Group:             clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            7.800ns  (clk rise@7.800ns - clk rise@0.000ns)
+  Data Path Delay:        8.306ns  (logic 4.355ns (52.432%)  route 3.951ns (47.568%))
+  Logic Levels:           26  (CARRY8=17 LUT2=5 LUT3=1 LUT6=3)
+  Clock Path Skew:        -0.012ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    0.029ns = ( 7.829 - 7.800 ) 
+    Source Clock Delay      (SCD):    0.041ns
+    Clock Pessimism Removal (CPR):    0.000ns
+  Clock Uncertainty:      0.035ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Total Input Jitter      (TIJ):    0.000ns
+    Discrete Jitter          (DJ):    0.000ns
+    Phase Error              (PE):    0.000ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk rise edge)        0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=64, unset)           0.041     0.041    clk
+    SLICE_X11Y50         FDRE                                         r  acc_r_reg[3][2]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X11Y50         FDRE (Prop_BFF_SLICEL_C_Q)
+                                                      0.113     0.154 r  acc_r_reg[3][2]/Q
+                         net (fo=8, routed)           0.133     0.287    data_out[3][2]
+    SLICE_X11Y49         LUT2 (Prop_E6LUT_SLICEL_I1_O)
+                                                      0.223     0.510 r  acc_r[0][1]_i_25/O
+                         net (fo=1, routed)           0.011     0.521    acc_r[0][1]_i_25_n_0
+    SLICE_X11Y49         CARRY8 (Prop_CARRY8_SLICEL_S[4]_CO[7])
+                                                      0.232     0.753 r  acc_r_reg[0][1]_i_20/CO[7]
+                         net (fo=1, routed)           0.030     0.783    acc_r_reg[0][1]_i_20_n_0
+    SLICE_X11Y50         CARRY8 (Prop_CARRY8_SLICEL_CI_O[2])
+                                                      0.093     0.876 r  acc_r_reg[0][15]_i_20/O[2]
+                         net (fo=3, routed)           0.278     1.154    acc_r_reg[0][15]_i_20_n_13
+    SLICE_X12Y51         LUT3 (Prop_H6LUT_SLICEM_I0_O)
+                                                      0.060     1.214 r  acc_r[0][9]_i_15/O
+                         net (fo=1, routed)           0.234     1.448    acc_r[0][9]_i_15_n_0
+    SLICE_X12Y50         CARRY8 (Prop_CARRY8_SLICEM_DI[3]_O[5])
+                                                      0.268     1.716 r  acc_r_reg[0][9]_i_2/O[5]
+                         net (fo=2, routed)           0.221     1.937    acc_r_reg[0][9]_i_2_n_10
+    SLICE_X11Y47         LUT2 (Prop_F6LUT_SLICEL_I0_O)
+                                                      0.081     2.018 r  acc_r[0][9]_i_5/O
+                         net (fo=1, routed)           0.015     2.033    acc_r[0][9]_i_5_n_0
+    SLICE_X11Y47         CARRY8 (Prop_CARRY8_SLICEL_S[5]_CO[7])
+                                                      0.232     2.265 r  acc_r_reg[0][9]_i_1/CO[7]
+                         net (fo=1, routed)           0.030     2.295    acc_r_reg[0][9]_i_1_n_0
+    SLICE_X11Y48         CARRY8 (Prop_CARRY8_SLICEL_CI_O[1])
+                                                      0.114     2.409 r  acc_r_reg[0][15]_i_3/O[1]
+                         net (fo=10, routed)          0.450     2.859    acc_n[0][11]
+    SLICE_X12Y47         CARRY8 (Prop_CARRY8_SLICEM_DI[3]_O[5])
+                                                      0.268     3.127 r  acc_r_reg[1][15]_i_18/O[5]
+                         net (fo=3, routed)           0.308     3.435    acc_r_reg[1][15]_i_18_n_10
+    SLICE_X14Y46         LUT6 (Prop_F6LUT_SLICEL_I4_O)
+                                                      0.081     3.516 r  acc_r[1][9]_i_21/O
+                         net (fo=1, routed)           0.015     3.531    acc_r[1][9]_i_21_n_0
+    SLICE_X14Y46         CARRY8 (Prop_CARRY8_SLICEL_S[5]_CO[7])
+                                                      0.232     3.763 r  acc_r_reg[1][9]_i_2/CO[7]
+                         net (fo=1, routed)           0.030     3.793    acc_r_reg[1][9]_i_2_n_0
+    SLICE_X14Y47         CARRY8 (Prop_CARRY8_SLICEL_CI_O[0])
+                                                      0.078     3.871 r  acc_r_reg[1][15]_i_2/O[0]
+                         net (fo=2, routed)           0.289     4.160    P[16]
+    SLICE_X15Y47         LUT2 (Prop_A6LUT_SLICEL_I0_O)
+                                                      0.082     4.242 r  acc_r[1][15]_i_4/O
+                         net (fo=1, routed)           0.014     4.256    acc_r[1][15]_i_4_n_0
+    SLICE_X15Y47         CARRY8 (Prop_CARRY8_SLICEL_S[0]_O[3])
+                                                      0.201     4.457 r  acc_r_reg[1][15]_i_1/O[3]
+                         net (fo=10, routed)          0.173     4.630    acc_n[1][13]
+    SLICE_X15Y49         LUT2 (Prop_F6LUT_SLICEL_I0_O)
+                                                      0.187     4.817 r  acc_r[2][15]_i_22/O
+                         net (fo=1, routed)           0.015     4.832    acc_r[2][15]_i_22_n_0
+    SLICE_X15Y49         CARRY8 (Prop_CARRY8_SLICEL_S[5]_CO[7])
+                                                      0.232     5.064 r  acc_r_reg[2][15]_i_18/CO[7]
+                         net (fo=1, routed)           0.030     5.094    acc_r_reg[2][15]_i_18_n_0
+    SLICE_X15Y50         CARRY8 (Prop_CARRY8_SLICEL_CI_O[2])
+                                                      0.093     5.187 r  acc_r_reg[2][15]_i_17/O[2]
+                         net (fo=3, routed)           0.319     5.506    acc_r_reg[2][15]_i_17_n_13
+    SLICE_X16Y52         LUT6 (Prop_C6LUT_SLICEL_I4_O)
+                                                      0.150     5.656 r  acc_r[2][15]_i_13/O
+                         net (fo=1, routed)           0.015     5.671    acc_r[2][15]_i_13_n_0
+    SLICE_X16Y52         CARRY8 (Prop_CARRY8_SLICEL_S[2]_O[5])
+                                                      0.278     5.949 r  acc_r_reg[2][15]_i_2/O[5]
+                         net (fo=1, routed)           0.428     6.377    acc_r_reg[2][15]_i_2_n_10
+    SLICE_X15Y53         CARRY8 (Prop_CARRY8_SLICEL_S[5]_O[5])
+                                                      0.087     6.464 r  acc_r_reg[2][15]_i_1/O[5]
+                         net (fo=8, routed)           0.262     6.726    acc_n[2][15]
+    SLICE_X14Y54         LUT2 (Prop_H6LUT_SLICEL_I0_O)
+                                                      0.058     6.784 r  acc_r[3][15]_i_20/O
+                         net (fo=1, routed)           0.015     6.799    acc_r[3][15]_i_20_n_0
+    SLICE_X14Y54         CARRY8 (Prop_CARRY8_SLICEL_S[7]_CO[7])
+                                                      0.172     6.971 r  acc_r_reg[3][15]_i_18/CO[7]
+                         net (fo=1, routed)           0.030     7.001    acc_r_reg[3][15]_i_18_n_0
+    SLICE_X14Y55         CARRY8 (Prop_CARRY8_SLICEL_CI_O[1])
+                                                      0.106     7.107 r  acc_r_reg[3][15]_i_17/O[1]
+                         net (fo=3, routed)           0.173     7.280    acc_r_reg[3][15]_i_17_n_14
+    SLICE_X13Y55         LUT6 (Prop_B6LUT_SLICEM_I4_O)
+                                                      0.225     7.505 r  acc_r[3][15]_i_14/O
+                         net (fo=1, routed)           0.022     7.527    acc_r[3][15]_i_14_n_0
+    SLICE_X13Y55         CARRY8 (Prop_CARRY8_SLICEM_S[1]_O[2])
+                                                      0.179     7.706 r  acc_r_reg[3][15]_i_2/O[2]
+                         net (fo=1, routed)           0.379     8.085    acc_r_reg[3][15]_i_2_n_13
+    SLICE_X11Y55         CARRY8 (Prop_CARRY8_SLICEL_S[2]_O[4])
+                                                      0.230     8.315 r  acc_r_reg[3][15]_i_1/O[4]
+                         net (fo=1, routed)           0.032     8.347    acc_n[3][14]
+    SLICE_X11Y55         FDRE                                         r  acc_r_reg[3][14]/D
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk rise edge)        7.800     7.800 r  
+                                                      0.000     7.800 r  clk (IN)
+                         net (fo=64, unset)           0.029     7.829    clk
+    SLICE_X11Y55         FDRE                                         r  acc_r_reg[3][14]/C
+                         clock pessimism              0.000     7.829    
+                         clock uncertainty           -0.035     7.794    
+    SLICE_X11Y55         FDRE (Setup_EFF_SLICEL_C_D)
+                                                      0.044     7.838    acc_r_reg[3][14]
+  -------------------------------------------------------------------
+                         required time                          7.838    
+                         arrival time                          -8.347    
+  -------------------------------------------------------------------
+                         slack                                 -0.509    
+
+Slack (VIOLATED) :        -0.402ns  (required time - arrival time)
+  Source:                 acc_r_reg[3][0]/C
+                            (rising edge-triggered cell FDRE clocked by clk  {rise@0.000ns fall@3.900ns period=7.800ns})
+  Destination:            acc_r_reg[3][13]/D
+                            (rising edge-triggered cell FDRE clocked by clk  {rise@0.000ns fall@3.900ns period=7.800ns})
+  Path Group:             clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            7.800ns  (clk rise@7.800ns - clk rise@0.000ns)
+  Data Path Delay:        8.201ns  (logic 4.521ns (55.127%)  route 3.680ns (44.873%))
+  Logic Levels:           28  (CARRY8=17 LUT2=7 LUT3=1 LUT4=1 LUT6=2)
+  Clock Path Skew:        -0.012ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    0.029ns = ( 7.829 - 7.800 ) 
+    Source Clock Delay      (SCD):    0.041ns
+    Clock Pessimism Removal (CPR):    0.000ns
+  Clock Uncertainty:      0.035ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Total Input Jitter      (TIJ):    0.000ns
+    Discrete Jitter          (DJ):    0.000ns
+    Phase Error              (PE):    0.000ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk rise edge)        0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=64, unset)           0.041     0.041    clk
+    SLICE_X11Y49         FDRE                                         r  acc_r_reg[3][0]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X11Y49         FDRE (Prop_AFF_SLICEL_C_Q)
+                                                      0.114     0.155 r  acc_r_reg[3][0]/Q
+                         net (fo=9, routed)           0.086     0.241    data_out[3][0]
+    SLICE_X11Y49         LUT2 (Prop_C6LUT_SLICEL_I1_O)
+                                                      0.221     0.462 r  acc_r[0][1]_i_27/O
+                         net (fo=1, routed)           0.015     0.477    acc_r[0][1]_i_27_n_0
+    SLICE_X11Y49         CARRY8 (Prop_CARRY8_SLICEL_S[2]_O[4])
+                                                      0.230     0.707 r  acc_r_reg[0][1]_i_20/O[4]
+                         net (fo=3, routed)           0.269     0.976    acc_r_reg[0][1]_i_20_n_11
+    SLICE_X12Y49         LUT4 (Prop_F6LUT_SLICEM_I1_O)
+                                                      0.149     1.125 r  acc_r[0][1]_i_17/O
+                         net (fo=1, routed)           0.029     1.154    acc_r[0][1]_i_17_n_0
+    SLICE_X12Y49         CARRY8 (Prop_CARRY8_SLICEM_S[5]_CO[7])
+                                                      0.238     1.392 r  acc_r_reg[0][1]_i_2/CO[7]
+                         net (fo=1, routed)           0.030     1.422    acc_r_reg[0][1]_i_2_n_0
+    SLICE_X12Y50         CARRY8 (Prop_CARRY8_SLICEM_CI_O[0])
+                                                      0.078     1.500 r  acc_r_reg[0][9]_i_2/O[0]
+                         net (fo=2, routed)           0.327     1.827    acc_r_reg[0][9]_i_2_n_15
+    SLICE_X11Y47         LUT2 (Prop_A6LUT_SLICEL_I0_O)
+                                                      0.058     1.885 r  acc_r[0][9]_i_10/O
+                         net (fo=1, routed)           0.014     1.899    acc_r[0][9]_i_10_n_0
+    SLICE_X11Y47         CARRY8 (Prop_CARRY8_SLICEL_S[0]_O[3])
+                                                      0.201     2.100 r  acc_r_reg[0][9]_i_1/O[3]
+                         net (fo=10, routed)          0.226     2.326    acc_n[0][5]
+    SLICE_X12Y46         LUT2 (Prop_H6LUT_SLICEM_I1_O)
+                                                      0.189     2.515 r  acc_r[1][1]_i_22/O
+                         net (fo=1, routed)           0.021     2.536    acc_r[1][1]_i_22_n_0
+    SLICE_X12Y46         CARRY8 (Prop_CARRY8_SLICEM_S[7]_CO[7])
+                                                      0.175     2.711 r  acc_r_reg[1][1]_i_20/CO[7]
+                         net (fo=1, routed)           0.030     2.741    acc_r_reg[1][1]_i_20_n_0
+    SLICE_X12Y47         CARRY8 (Prop_CARRY8_SLICEM_CI_O[1])
+                                                      0.106     2.847 r  acc_r_reg[1][15]_i_18/O[1]
+                         net (fo=3, routed)           0.339     3.186    acc_r_reg[1][15]_i_18_n_14
+    SLICE_X14Y46         LUT6 (Prop_B6LUT_SLICEL_I4_O)
+                                                      0.188     3.374 r  acc_r[1][9]_i_25/O
+                         net (fo=1, routed)           0.013     3.387    acc_r[1][9]_i_25_n_0
+    SLICE_X14Y46         CARRY8 (Prop_CARRY8_SLICEL_S[1]_O[4])
+                                                      0.279     3.666 r  acc_r_reg[1][9]_i_2/O[4]
+                         net (fo=2, routed)           0.269     3.935    P[12]
+    SLICE_X15Y46         LUT2 (Prop_E6LUT_SLICEL_I0_O)
+                                                      0.083     4.018 r  acc_r[1][9]_i_6/O
+                         net (fo=1, routed)           0.011     4.029    acc_r[1][9]_i_6_n_0
+    SLICE_X15Y46         CARRY8 (Prop_CARRY8_SLICEL_S[4]_CO[7])
+                                                      0.232     4.261 r  acc_r_reg[1][9]_i_1/CO[7]
+                         net (fo=1, routed)           0.030     4.291    acc_r_reg[1][9]_i_1_n_0
+    SLICE_X15Y47         CARRY8 (Prop_CARRY8_SLICEL_CI_O[0])
+                                                      0.086     4.377 r  acc_r_reg[1][15]_i_1/O[0]
+                         net (fo=10, routed)          0.331     4.708    acc_n[1][10]
+    SLICE_X15Y49         CARRY8 (Prop_CARRY8_SLICEL_DI[2]_O[5])
+                                                      0.277     4.985 r  acc_r_reg[2][15]_i_18/O[5]
+                         net (fo=3, routed)           0.272     5.257    acc_r_reg[2][15]_i_18_n_10
+    SLICE_X16Y51         LUT6 (Prop_F6LUT_SLICEL_I4_O)
+                                                      0.136     5.393 r  acc_r[2][9]_i_21/O
+                         net (fo=1, routed)           0.015     5.408    acc_r[2][9]_i_21_n_0
+    SLICE_X16Y51         CARRY8 (Prop_CARRY8_SLICEL_S[5]_O[7])
+                                                      0.194     5.602 r  acc_r_reg[2][9]_i_2/O[7]
+                         net (fo=2, routed)           0.255     5.857    acc_r_reg[2][9]_i_2_n_8
+    SLICE_X15Y52         LUT2 (Prop_H6LUT_SLICEL_I0_O)
+                                                      0.083     5.940 r  acc_r[2][9]_i_3/O
+                         net (fo=1, routed)           0.015     5.955    acc_r[2][9]_i_3_n_0
+    SLICE_X15Y52         CARRY8 (Prop_CARRY8_SLICEL_S[7]_CO[7])
+                                                      0.172     6.127 r  acc_r_reg[2][9]_i_1/CO[7]
+                         net (fo=1, routed)           0.030     6.157    acc_r_reg[2][9]_i_1_n_0
+    SLICE_X15Y53         CARRY8 (Prop_CARRY8_SLICEL_CI_O[1])
+                                                      0.114     6.271 r  acc_r_reg[2][15]_i_1/O[1]
+                         net (fo=10, routed)          0.259     6.530    acc_n[2][11]
+    SLICE_X14Y54         LUT2 (Prop_D6LUT_SLICEL_I0_O)
+                                                      0.057     6.587 r  acc_r[3][15]_i_24/O
+                         net (fo=1, routed)           0.013     6.600    acc_r[3][15]_i_24_n_0
+    SLICE_X14Y54         CARRY8 (Prop_CARRY8_SLICEL_S[3]_O[4])
+                                                      0.208     6.808 r  acc_r_reg[3][15]_i_18/O[4]
+                         net (fo=3, routed)           0.320     7.128    acc_r_reg[3][15]_i_18_n_11
+    SLICE_X15Y54         LUT3 (Prop_G6LUT_SLICEL_I0_O)
+                                                      0.057     7.185 r  acc_r[3][9]_i_13/O
+                         net (fo=1, routed)           0.155     7.340    acc_r[3][9]_i_13_n_0
+    SLICE_X13Y54         CARRY8 (Prop_CARRY8_SLICEM_DI[5]_O[7])
+                                                      0.157     7.497 r  acc_r_reg[3][9]_i_2/O[7]
+                         net (fo=2, routed)           0.228     7.725    acc_r_reg[3][9]_i_2_n_8
+    SLICE_X11Y54         LUT2 (Prop_H6LUT_SLICEL_I0_O)
+                                                      0.153     7.878 r  acc_r[3][9]_i_3/O
+                         net (fo=1, routed)           0.015     7.893    acc_r[3][9]_i_3_n_0
+    SLICE_X11Y54         CARRY8 (Prop_CARRY8_SLICEL_S[7]_CO[7])
+                                                      0.172     8.065 r  acc_r_reg[3][9]_i_1/CO[7]
+                         net (fo=1, routed)           0.030     8.095    acc_r_reg[3][9]_i_1_n_0
+    SLICE_X11Y55         CARRY8 (Prop_CARRY8_SLICEL_CI_O[3])
+                                                      0.114     8.209 r  acc_r_reg[3][15]_i_1/O[3]
+                         net (fo=1, routed)           0.033     8.242    acc_n[3][13]
+    SLICE_X11Y55         FDRE                                         r  acc_r_reg[3][13]/D
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk rise edge)        7.800     7.800 r  
+                                                      0.000     7.800 r  clk (IN)
+                         net (fo=64, unset)           0.029     7.829    clk
+    SLICE_X11Y55         FDRE                                         r  acc_r_reg[3][13]/C
+                         clock pessimism              0.000     7.829    
+                         clock uncertainty           -0.035     7.794    
+    SLICE_X11Y55         FDRE (Setup_DFF2_SLICEL_C_D)
+                                                      0.046     7.840    acc_r_reg[3][13]
+  -------------------------------------------------------------------
+                         required time                          7.840    
+                         arrival time                          -8.242    
+  -------------------------------------------------------------------
+                         slack                                 -0.402    
+
+Slack (VIOLATED) :        -0.396ns  (required time - arrival time)
+  Source:                 acc_r_reg[3][0]/C
+                            (rising edge-triggered cell FDRE clocked by clk  {rise@0.000ns fall@3.900ns period=7.800ns})
+  Destination:            acc_r_reg[3][11]/D
+                            (rising edge-triggered cell FDRE clocked by clk  {rise@0.000ns fall@3.900ns period=7.800ns})
+  Path Group:             clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            7.800ns  (clk rise@7.800ns - clk rise@0.000ns)
+  Data Path Delay:        8.193ns  (logic 4.513ns (55.084%)  route 3.680ns (44.916%))
+  Logic Levels:           28  (CARRY8=17 LUT2=7 LUT3=1 LUT4=1 LUT6=2)
+  Clock Path Skew:        -0.012ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    0.029ns = ( 7.829 - 7.800 ) 
+    Source Clock Delay      (SCD):    0.041ns
+    Clock Pessimism Removal (CPR):    0.000ns
+  Clock Uncertainty:      0.035ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Total Input Jitter      (TIJ):    0.000ns
+    Discrete Jitter          (DJ):    0.000ns
+    Phase Error              (PE):    0.000ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk rise edge)        0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=64, unset)           0.041     0.041    clk
+    SLICE_X11Y49         FDRE                                         r  acc_r_reg[3][0]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X11Y49         FDRE (Prop_AFF_SLICEL_C_Q)
+                                                      0.114     0.155 r  acc_r_reg[3][0]/Q
+                         net (fo=9, routed)           0.086     0.241    data_out[3][0]
+    SLICE_X11Y49         LUT2 (Prop_C6LUT_SLICEL_I1_O)
+                                                      0.221     0.462 r  acc_r[0][1]_i_27/O
+                         net (fo=1, routed)           0.015     0.477    acc_r[0][1]_i_27_n_0
+    SLICE_X11Y49         CARRY8 (Prop_CARRY8_SLICEL_S[2]_O[4])
+                                                      0.230     0.707 r  acc_r_reg[0][1]_i_20/O[4]
+                         net (fo=3, routed)           0.269     0.976    acc_r_reg[0][1]_i_20_n_11
+    SLICE_X12Y49         LUT4 (Prop_F6LUT_SLICEM_I1_O)
+                                                      0.149     1.125 r  acc_r[0][1]_i_17/O
+                         net (fo=1, routed)           0.029     1.154    acc_r[0][1]_i_17_n_0
+    SLICE_X12Y49         CARRY8 (Prop_CARRY8_SLICEM_S[5]_CO[7])
+                                                      0.238     1.392 r  acc_r_reg[0][1]_i_2/CO[7]
+                         net (fo=1, routed)           0.030     1.422    acc_r_reg[0][1]_i_2_n_0
+    SLICE_X12Y50         CARRY8 (Prop_CARRY8_SLICEM_CI_O[0])
+                                                      0.078     1.500 r  acc_r_reg[0][9]_i_2/O[0]
+                         net (fo=2, routed)           0.327     1.827    acc_r_reg[0][9]_i_2_n_15
+    SLICE_X11Y47         LUT2 (Prop_A6LUT_SLICEL_I0_O)
+                                                      0.058     1.885 r  acc_r[0][9]_i_10/O
+                         net (fo=1, routed)           0.014     1.899    acc_r[0][9]_i_10_n_0
+    SLICE_X11Y47         CARRY8 (Prop_CARRY8_SLICEL_S[0]_O[3])
+                                                      0.201     2.100 r  acc_r_reg[0][9]_i_1/O[3]
+                         net (fo=10, routed)          0.226     2.326    acc_n[0][5]
+    SLICE_X12Y46         LUT2 (Prop_H6LUT_SLICEM_I1_O)
+                                                      0.189     2.515 r  acc_r[1][1]_i_22/O
+                         net (fo=1, routed)           0.021     2.536    acc_r[1][1]_i_22_n_0
+    SLICE_X12Y46         CARRY8 (Prop_CARRY8_SLICEM_S[7]_CO[7])
+                                                      0.175     2.711 r  acc_r_reg[1][1]_i_20/CO[7]
+                         net (fo=1, routed)           0.030     2.741    acc_r_reg[1][1]_i_20_n_0
+    SLICE_X12Y47         CARRY8 (Prop_CARRY8_SLICEM_CI_O[1])
+                                                      0.106     2.847 r  acc_r_reg[1][15]_i_18/O[1]
+                         net (fo=3, routed)           0.339     3.186    acc_r_reg[1][15]_i_18_n_14
+    SLICE_X14Y46         LUT6 (Prop_B6LUT_SLICEL_I4_O)
+                                                      0.188     3.374 r  acc_r[1][9]_i_25/O
+                         net (fo=1, routed)           0.013     3.387    acc_r[1][9]_i_25_n_0
+    SLICE_X14Y46         CARRY8 (Prop_CARRY8_SLICEL_S[1]_O[4])
+                                                      0.279     3.666 r  acc_r_reg[1][9]_i_2/O[4]
+                         net (fo=2, routed)           0.269     3.935    P[12]
+    SLICE_X15Y46         LUT2 (Prop_E6LUT_SLICEL_I0_O)
+                                                      0.083     4.018 r  acc_r[1][9]_i_6/O
+                         net (fo=1, routed)           0.011     4.029    acc_r[1][9]_i_6_n_0
+    SLICE_X15Y46         CARRY8 (Prop_CARRY8_SLICEL_S[4]_CO[7])
+                                                      0.232     4.261 r  acc_r_reg[1][9]_i_1/CO[7]
+                         net (fo=1, routed)           0.030     4.291    acc_r_reg[1][9]_i_1_n_0
+    SLICE_X15Y47         CARRY8 (Prop_CARRY8_SLICEL_CI_O[0])
+                                                      0.086     4.377 r  acc_r_reg[1][15]_i_1/O[0]
+                         net (fo=10, routed)          0.331     4.708    acc_n[1][10]
+    SLICE_X15Y49         CARRY8 (Prop_CARRY8_SLICEL_DI[2]_O[5])
+                                                      0.277     4.985 r  acc_r_reg[2][15]_i_18/O[5]
+                         net (fo=3, routed)           0.272     5.257    acc_r_reg[2][15]_i_18_n_10
+    SLICE_X16Y51         LUT6 (Prop_F6LUT_SLICEL_I4_O)
+                                                      0.136     5.393 r  acc_r[2][9]_i_21/O
+                         net (fo=1, routed)           0.015     5.408    acc_r[2][9]_i_21_n_0
+    SLICE_X16Y51         CARRY8 (Prop_CARRY8_SLICEL_S[5]_O[7])
+                                                      0.194     5.602 r  acc_r_reg[2][9]_i_2/O[7]
+                         net (fo=2, routed)           0.255     5.857    acc_r_reg[2][9]_i_2_n_8
+    SLICE_X15Y52         LUT2 (Prop_H6LUT_SLICEL_I0_O)
+                                                      0.083     5.940 r  acc_r[2][9]_i_3/O
+                         net (fo=1, routed)           0.015     5.955    acc_r[2][9]_i_3_n_0
+    SLICE_X15Y52         CARRY8 (Prop_CARRY8_SLICEL_S[7]_CO[7])
+                                                      0.172     6.127 r  acc_r_reg[2][9]_i_1/CO[7]
+                         net (fo=1, routed)           0.030     6.157    acc_r_reg[2][9]_i_1_n_0
+    SLICE_X15Y53         CARRY8 (Prop_CARRY8_SLICEL_CI_O[1])
+                                                      0.114     6.271 r  acc_r_reg[2][15]_i_1/O[1]
+                         net (fo=10, routed)          0.259     6.530    acc_n[2][11]
+    SLICE_X14Y54         LUT2 (Prop_D6LUT_SLICEL_I0_O)
+                                                      0.057     6.587 r  acc_r[3][15]_i_24/O
+                         net (fo=1, routed)           0.013     6.600    acc_r[3][15]_i_24_n_0
+    SLICE_X14Y54         CARRY8 (Prop_CARRY8_SLICEL_S[3]_O[4])
+                                                      0.208     6.808 r  acc_r_reg[3][15]_i_18/O[4]
+                         net (fo=3, routed)           0.320     7.128    acc_r_reg[3][15]_i_18_n_11
+    SLICE_X15Y54         LUT3 (Prop_G6LUT_SLICEL_I0_O)
+                                                      0.057     7.185 r  acc_r[3][9]_i_13/O
+                         net (fo=1, routed)           0.155     7.340    acc_r[3][9]_i_13_n_0
+    SLICE_X13Y54         CARRY8 (Prop_CARRY8_SLICEM_DI[5]_O[7])
+                                                      0.157     7.497 r  acc_r_reg[3][9]_i_2/O[7]
+                         net (fo=2, routed)           0.228     7.725    acc_r_reg[3][9]_i_2_n_8
+    SLICE_X11Y54         LUT2 (Prop_H6LUT_SLICEL_I0_O)
+                                                      0.153     7.878 r  acc_r[3][9]_i_3/O
+                         net (fo=1, routed)           0.015     7.893    acc_r[3][9]_i_3_n_0
+    SLICE_X11Y54         CARRY8 (Prop_CARRY8_SLICEL_S[7]_CO[7])
+                                                      0.172     8.065 r  acc_r_reg[3][9]_i_1/CO[7]
+                         net (fo=1, routed)           0.030     8.095    acc_r_reg[3][9]_i_1_n_0
+    SLICE_X11Y55         CARRY8 (Prop_CARRY8_SLICEL_CI_O[1])
+                                                      0.106     8.201 r  acc_r_reg[3][15]_i_1/O[1]
+                         net (fo=1, routed)           0.033     8.234    acc_n[3][11]
+    SLICE_X11Y55         FDRE                                         r  acc_r_reg[3][11]/D
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk rise edge)        7.800     7.800 r  
+                                                      0.000     7.800 r  clk (IN)
+                         net (fo=64, unset)           0.029     7.829    clk
+    SLICE_X11Y55         FDRE                                         r  acc_r_reg[3][11]/C
+                         clock pessimism              0.000     7.829    
+                         clock uncertainty           -0.035     7.794    
+    SLICE_X11Y55         FDRE (Setup_BFF_SLICEL_C_D)
+                                                      0.044     7.838    acc_r_reg[3][11]
+  -------------------------------------------------------------------
+                         required time                          7.838    
+                         arrival time                          -8.234    
+  -------------------------------------------------------------------
+                         slack                                 -0.396    
+
+Slack (VIOLATED) :        -0.381ns  (required time - arrival time)
+  Source:                 acc_r_reg[3][0]/C
+                            (rising edge-triggered cell FDRE clocked by clk  {rise@0.000ns fall@3.900ns period=7.800ns})
+  Destination:            acc_r_reg[3][12]/D
+                            (rising edge-triggered cell FDRE clocked by clk  {rise@0.000ns fall@3.900ns period=7.800ns})
+  Path Group:             clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            7.800ns  (clk rise@7.800ns - clk rise@0.000ns)
+  Data Path Delay:        8.180ns  (logic 4.500ns (55.012%)  route 3.680ns (44.988%))
+  Logic Levels:           28  (CARRY8=17 LUT2=7 LUT3=1 LUT4=1 LUT6=2)
+  Clock Path Skew:        -0.012ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    0.029ns = ( 7.829 - 7.800 ) 
+    Source Clock Delay      (SCD):    0.041ns
+    Clock Pessimism Removal (CPR):    0.000ns
+  Clock Uncertainty:      0.035ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Total Input Jitter      (TIJ):    0.000ns
+    Discrete Jitter          (DJ):    0.000ns
+    Phase Error              (PE):    0.000ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk rise edge)        0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=64, unset)           0.041     0.041    clk
+    SLICE_X11Y49         FDRE                                         r  acc_r_reg[3][0]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X11Y49         FDRE (Prop_AFF_SLICEL_C_Q)
+                                                      0.114     0.155 r  acc_r_reg[3][0]/Q
+                         net (fo=9, routed)           0.086     0.241    data_out[3][0]
+    SLICE_X11Y49         LUT2 (Prop_C6LUT_SLICEL_I1_O)
+                                                      0.221     0.462 r  acc_r[0][1]_i_27/O
+                         net (fo=1, routed)           0.015     0.477    acc_r[0][1]_i_27_n_0
+    SLICE_X11Y49         CARRY8 (Prop_CARRY8_SLICEL_S[2]_O[4])
+                                                      0.230     0.707 r  acc_r_reg[0][1]_i_20/O[4]
+                         net (fo=3, routed)           0.269     0.976    acc_r_reg[0][1]_i_20_n_11
+    SLICE_X12Y49         LUT4 (Prop_F6LUT_SLICEM_I1_O)
+                                                      0.149     1.125 r  acc_r[0][1]_i_17/O
+                         net (fo=1, routed)           0.029     1.154    acc_r[0][1]_i_17_n_0
+    SLICE_X12Y49         CARRY8 (Prop_CARRY8_SLICEM_S[5]_CO[7])
+                                                      0.238     1.392 r  acc_r_reg[0][1]_i_2/CO[7]
+                         net (fo=1, routed)           0.030     1.422    acc_r_reg[0][1]_i_2_n_0
+    SLICE_X12Y50         CARRY8 (Prop_CARRY8_SLICEM_CI_O[0])
+                                                      0.078     1.500 r  acc_r_reg[0][9]_i_2/O[0]
+                         net (fo=2, routed)           0.327     1.827    acc_r_reg[0][9]_i_2_n_15
+    SLICE_X11Y47         LUT2 (Prop_A6LUT_SLICEL_I0_O)
+                                                      0.058     1.885 r  acc_r[0][9]_i_10/O
+                         net (fo=1, routed)           0.014     1.899    acc_r[0][9]_i_10_n_0
+    SLICE_X11Y47         CARRY8 (Prop_CARRY8_SLICEL_S[0]_O[3])
+                                                      0.201     2.100 r  acc_r_reg[0][9]_i_1/O[3]
+                         net (fo=10, routed)          0.226     2.326    acc_n[0][5]
+    SLICE_X12Y46         LUT2 (Prop_H6LUT_SLICEM_I1_O)
+                                                      0.189     2.515 r  acc_r[1][1]_i_22/O
+                         net (fo=1, routed)           0.021     2.536    acc_r[1][1]_i_22_n_0
+    SLICE_X12Y46         CARRY8 (Prop_CARRY8_SLICEM_S[7]_CO[7])
+                                                      0.175     2.711 r  acc_r_reg[1][1]_i_20/CO[7]
+                         net (fo=1, routed)           0.030     2.741    acc_r_reg[1][1]_i_20_n_0
+    SLICE_X12Y47         CARRY8 (Prop_CARRY8_SLICEM_CI_O[1])
+                                                      0.106     2.847 r  acc_r_reg[1][15]_i_18/O[1]
+                         net (fo=3, routed)           0.339     3.186    acc_r_reg[1][15]_i_18_n_14
+    SLICE_X14Y46         LUT6 (Prop_B6LUT_SLICEL_I4_O)
+                                                      0.188     3.374 r  acc_r[1][9]_i_25/O
+                         net (fo=1, routed)           0.013     3.387    acc_r[1][9]_i_25_n_0
+    SLICE_X14Y46         CARRY8 (Prop_CARRY8_SLICEL_S[1]_O[4])
+                                                      0.279     3.666 r  acc_r_reg[1][9]_i_2/O[4]
+                         net (fo=2, routed)           0.269     3.935    P[12]
+    SLICE_X15Y46         LUT2 (Prop_E6LUT_SLICEL_I0_O)
+                                                      0.083     4.018 r  acc_r[1][9]_i_6/O
+                         net (fo=1, routed)           0.011     4.029    acc_r[1][9]_i_6_n_0
+    SLICE_X15Y46         CARRY8 (Prop_CARRY8_SLICEL_S[4]_CO[7])
+                                                      0.232     4.261 r  acc_r_reg[1][9]_i_1/CO[7]
+                         net (fo=1, routed)           0.030     4.291    acc_r_reg[1][9]_i_1_n_0
+    SLICE_X15Y47         CARRY8 (Prop_CARRY8_SLICEL_CI_O[0])
+                                                      0.086     4.377 r  acc_r_reg[1][15]_i_1/O[0]
+                         net (fo=10, routed)          0.331     4.708    acc_n[1][10]
+    SLICE_X15Y49         CARRY8 (Prop_CARRY8_SLICEL_DI[2]_O[5])
+                                                      0.277     4.985 r  acc_r_reg[2][15]_i_18/O[5]
+                         net (fo=3, routed)           0.272     5.257    acc_r_reg[2][15]_i_18_n_10
+    SLICE_X16Y51         LUT6 (Prop_F6LUT_SLICEL_I4_O)
+                                                      0.136     5.393 r  acc_r[2][9]_i_21/O
+                         net (fo=1, routed)           0.015     5.408    acc_r[2][9]_i_21_n_0
+    SLICE_X16Y51         CARRY8 (Prop_CARRY8_SLICEL_S[5]_O[7])
+                                                      0.194     5.602 r  acc_r_reg[2][9]_i_2/O[7]
+                         net (fo=2, routed)           0.255     5.857    acc_r_reg[2][9]_i_2_n_8
+    SLICE_X15Y52         LUT2 (Prop_H6LUT_SLICEL_I0_O)
+                                                      0.083     5.940 r  acc_r[2][9]_i_3/O
+                         net (fo=1, routed)           0.015     5.955    acc_r[2][9]_i_3_n_0
+    SLICE_X15Y52         CARRY8 (Prop_CARRY8_SLICEL_S[7]_CO[7])
+                                                      0.172     6.127 r  acc_r_reg[2][9]_i_1/CO[7]
+                         net (fo=1, routed)           0.030     6.157    acc_r_reg[2][9]_i_1_n_0
+    SLICE_X15Y53         CARRY8 (Prop_CARRY8_SLICEL_CI_O[1])
+                                                      0.114     6.271 r  acc_r_reg[2][15]_i_1/O[1]
+                         net (fo=10, routed)          0.259     6.530    acc_n[2][11]
+    SLICE_X14Y54         LUT2 (Prop_D6LUT_SLICEL_I0_O)
+                                                      0.057     6.587 r  acc_r[3][15]_i_24/O
+                         net (fo=1, routed)           0.013     6.600    acc_r[3][15]_i_24_n_0
+    SLICE_X14Y54         CARRY8 (Prop_CARRY8_SLICEL_S[3]_O[4])
+                                                      0.208     6.808 r  acc_r_reg[3][15]_i_18/O[4]
+                         net (fo=3, routed)           0.320     7.128    acc_r_reg[3][15]_i_18_n_11
+    SLICE_X15Y54         LUT3 (Prop_G6LUT_SLICEL_I0_O)
+                                                      0.057     7.185 r  acc_r[3][9]_i_13/O
+                         net (fo=1, routed)           0.155     7.340    acc_r[3][9]_i_13_n_0
+    SLICE_X13Y54         CARRY8 (Prop_CARRY8_SLICEM_DI[5]_O[7])
+                                                      0.157     7.497 r  acc_r_reg[3][9]_i_2/O[7]
+                         net (fo=2, routed)           0.228     7.725    acc_r_reg[3][9]_i_2_n_8
+    SLICE_X11Y54         LUT2 (Prop_H6LUT_SLICEL_I0_O)
+                                                      0.153     7.878 r  acc_r[3][9]_i_3/O
+                         net (fo=1, routed)           0.015     7.893    acc_r[3][9]_i_3_n_0
+    SLICE_X11Y54         CARRY8 (Prop_CARRY8_SLICEL_S[7]_CO[7])
+                                                      0.172     8.065 r  acc_r_reg[3][9]_i_1/CO[7]
+                         net (fo=1, routed)           0.030     8.095    acc_r_reg[3][9]_i_1_n_0
+    SLICE_X11Y55         CARRY8 (Prop_CARRY8_SLICEL_CI_O[2])
+                                                      0.093     8.188 r  acc_r_reg[3][15]_i_1/O[2]
+                         net (fo=1, routed)           0.033     8.221    acc_n[3][12]
+    SLICE_X11Y55         FDRE                                         r  acc_r_reg[3][12]/D
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk rise edge)        7.800     7.800 r  
+                                                      0.000     7.800 r  clk (IN)
+                         net (fo=64, unset)           0.029     7.829    clk
+    SLICE_X11Y55         FDRE                                         r  acc_r_reg[3][12]/C
+                         clock pessimism              0.000     7.829    
+                         clock uncertainty           -0.035     7.794    
+    SLICE_X11Y55         FDRE (Setup_CFF2_SLICEL_C_D)
+                                                      0.046     7.840    acc_r_reg[3][12]
+  -------------------------------------------------------------------
+                         required time                          7.840    
+                         arrival time                          -8.221    
+  -------------------------------------------------------------------
+                         slack                                 -0.381    
+
+
+
+

@@ -1,0 +1,37 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+We presented H-Cert, a bit-exact method for parallelizing fixed-point one-pole IIR
+filters. Because the rounded recurrence is monotone and contracts the gap between
+any two states down to the dead zone $R$, a warm-up of $H$ samples, computed at
+design time and independent of the input, certifies that every block's entry
+state lies in a window of $R + 1$ values. A shared-base gap table then represents
+each block's transfer map with one full-width trajectory and $R$ narrow lanes,
+and a chain of $P$ lookups recovers every block's true entry state so that all
+blocks can be replayed in parallel.
+
+On a Zynq UltraScale+ XCZU5EV, our streaming implementation with $P = 32$ and
+$L = 1024$ runs at $305$~MHz and $14.235$ samples per cycle, for a throughput of
+$4.35$~GS/s. This is $10.3\times$ the serial filter and $8.9\times$ the bound on exactly
+unrolled designs, and every output matches the sequential filter bit for bit.
+
+
+These gains come at a cost in area and latency. H-Cert uses $19{,}120$ LUTs and
+delivers about $1/24$ of the serial filter's throughput per LUT. About two
+thirds of that area goes to the gap tables, buffering, and control rather than the
+recurrence itself. Each sample also spends about $3.6~\mu$s in the design, plus
+whatever buffering is needed to form blocks from a serial stream. H-Cert is therefore
+suited to applications that need bit-exact throughput beyond what a single
+recurrence can provide and can tolerate microsecond-scale latency.
+
+Several directions remain. First, the critical path of our implementation is the
+executor loop, which is about $0.9$~ns slower than the bare serial loop because of
+the entry-state multiplexer and longer routing in the full design. A slimmer executor would raise the speedup to about $14.2\times$ with no change to the
+algorithm. Second, giving each worker a second executor would let one group's
+replay overlap the next group's build, raising the throughput limit from $P/2$
+toward $P$. Third, because we only measured a single value of $P$ on hardware, synthesizing
+across $P$ would confirm that the throughput and area scale as the cycle model
+and per-worker utilization predict. Finally, since the gap table grows with
+$R \approx D/m$, heavily smoothing filters with $\alpha$ near $1$ cost more area
+per worker, and thus reducing the lane state for these filters would extend H-Cert to
+the long time constants where the serial bottleneck matters most.

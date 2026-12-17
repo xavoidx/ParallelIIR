@@ -1,0 +1,48 @@
+\section{Introduction}
+
+One-pole exponentially weighted moving-average (EWMA) filters are among the most widely deployed IIR filters, used for smoothing, envelope detection, and integer estimators such as TCP round-trip-time estimation~\cite{jacobson1988, rfc6298}. The difference equation for an EWMA is $y[n] = \alpha y[n-1] + (1-\alpha)x[n]$. The integer representation of this filter on fixed-point hardware takes the common form~\cite{lyons2011}
+\begin{equation}
+y[n] = \left\lfloor \frac{Ay[n-1] + mx[n] + \rho}{D} \right\rfloor
+\label{eq:recurrence}
+\end{equation}
+\noindent where $\alpha = A/D$, $m = D - A$ so that $1-\alpha = m/D$. We assume that the input $x[n]$ and the output $y[n]$ are $B$-bit integers. The rounding term $\rho = D/2$ makes the floor round to nearest, and $D = 2^d$ for a $d$-bit coefficient so the division is a right shift. The widely used shift-based update $y \mathrel{+}= (x - y) \gg d$ is the special case $m = 1$, $\rho = 0$. This paper targets this unsigned form of the filter, but we only depend on \eqref{eq:recurrence} being monotone in $y$ for the algorithm to work, which means that this algorithm could be extended to other one-pole fixed-point IIR filters so long as $0 \le \alpha < 1$.
+
+The dependency on the previous state for this filter caps the throughput at one sample per loop delay, the iteration bound of the recursion~\cite{renfors1981}. This limit matters most for single streams sampled far faster than the fabric clock, such as the multi-GS/s data converters of RF system-on-chip (RFSoC) devices, where a one-pole filter used for DC removal, envelope tracking, or gain control must keep pace with a stream that a single recurrence cannot sustain~\cite{huszabianlou2026}. Many applications of this filter require its implementation to be bit-exact with the sequential filter. Bit-exactness is desirable in certain applications where determinism, verification against a golden model with no tolerance, or conformance testing against bit-exact reference test vectors, as required of fixed-point speech codecs~\cite{3gpp26074}, is required. The most common speedup methods for these filters either compromise bit-exactness or quickly stop scaling.
+
+Arithmetic look-ahead~\cite{parhi1989} removes the one-step dependency by unrolling \eqref{eq:recurrence} $k$ steps
+in exact arithmetic and rounding once, but it is not bit-exact: \eqref{eq:recurrence} rounds at
+every step and feeds the rounded value forward, so look-ahead discards the
+accumulated rounding error. For example, with $A=3$, $D=4$, $y[n-2]=0$,
+$x[n-1]=2$, and $x[n]=0$, the sequential recurrence gives
+$y[n-1] = \lfloor 4/4 \rfloor = 1$ and $y[n] = \lfloor 5/4 \rfloor = 1$,
+while two-step look-ahead gives
+$\hat{y}[n] = \lfloor (9 \cdot 0 + 3 \cdot 2 + 4 \cdot 0 + 8)/16 \rfloor = 0 \neq 1$.
+
+Alternatively, the loop can be unrolled such that it stays bit-exact by simply having $U$ combinational steps calculate $U$ output samples before hitting the register, a form of unfolding~\cite{parhi1991unfold}. The problem is timing: if the serial multiply-accumulate is already the critical path, unrolling in this way divides the maximum clock frequency $f_{\max}$ by approximately the number of unrolled steps. Exact unrolling therefore speeds up the filter only to the extent that it amortizes the fixed register-to-register overhead over a longer combinational path. Let $t_{\mathrm{step}}$ be the combinational delay of one evaluation of \eqref{eq:recurrence} and
+$t_{\mathrm{ovh}}$ the fixed per-cycle overhead (clock-to-out, setup, and clock
+uncertainty). Unrolling \eqref{eq:recurrence} $U$ times per clock gives a minimum period of
+$t_{\mathrm{ovh}} + U t_{\mathrm{step}}$ and produces $U$ samples per cycle, so its
+speedup over the serial filter ($U=1$) is
+\begin{equation}
+S(U) = \frac{U\left(t_{\mathrm{ovh}} + t_{\mathrm{step}}\right)}{t_{\mathrm{ovh}} + U\,t_{\mathrm{step}}},
+\qquad
+\lim_{U \to \infty} S(U) = 1 + \frac{t_{\mathrm{ovh}}}{t_{\mathrm{step}}} .
+\label{eq:unroll}
+\end{equation}
+Thus, exact unrolling quickly reaches an upper bound and stops scaling with more hardware~\cite{parhi1991unfold}.
+
+H-Cert takes a different approach. The input stream is split into $P$ blocks of $L$ input samples each, processed in parallel. Because \eqref{eq:recurrence} is monotone in $y$ and only either preserves or contracts the gap between any two states, we can run a warm-up on the $H$ input samples before the start of the block. We enter from the minimum and maximum states, $s_{\min}$ and $s_{\max}$, which in our case are $0$ and $2^B-1$. This bounds the true entry state of a block to a smaller range, and if $H$ is large enough, we can guarantee that the true range of possible entries is only $R = \lfloor (D-1)/m \rfloor$ wide, a very small number compared to the total number of states. Thus, each block needs only an $(R+1)$-entry table to map every possible entry state to its exit state. The required $H$ to contract the range to $R$ depends only on $A$, $D$, and $B$, making it independent of the input samples and therefore computable at design time. We name the algorithm H-Cert after this certified horizon $H$. By chaining these lookups across blocks and recovering the true entry state of every block, blocks can be replayed in parallel to produce $P$ bit-exact outputs per cycle. With $P$ blocks in flight, the throughput of our implementation approaches $P/2$ samples per cycle as the block length grows (Section~\ref{sec:throughput}).
+
+Our contributions are:
+\begin{itemize}
+  \item A design-time certificate: an input-independent warm-up length $H$ after
+        which the minimum- and maximum-state trajectories bound the true filter
+        state to within the dead zone.
+  \item A compact shared-base gap table, sized by the dead zone $R$ rather than
+        the state width, that maps every certified entry state to its exit state.
+  \item A streaming RTL implementation on a Zynq UltraScale+ FPGA, verified
+        bit-exact against a golden model, reaching \SI{4.35}{GS/s}, $10.3\times$ the serial filter and
+        $8.9\times$ the bound on exactly unrolled designs.
+\end{itemize}
+
+The primary cost of H-Cert is its latency and hardware cost; adding more parallel blocks requires buffering more samples and adding execution hardware. In this paper, we demonstrate the mathematical basis for H-Cert, walk through our RTL implementation of the algorithm, and measure the speedup, latency, and hardware cost of H-Cert against these baselines.

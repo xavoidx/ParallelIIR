@@ -1,0 +1,181 @@
+\section{Method}
+\label{sec:method}
+
+\subsection{Certified Horizon}
+
+Lemma~\ref{lem:gap} bounds the gap after one step by the gap bound map
+\begin{equation}
+c(g) = \left\lceil \frac{A\,g}{D} \right\rceil .
+\label{eq:gapmap}
+\end{equation}
+Let $c^{(t)}$ denote $c$ applied $t$ times. The certified horizon is defined as
+\begin{equation}
+H = \min \left\{ t \ge 0 : c^{(t)}\!\left(2^B - 1\right) \le R \right\} .
+\label{eq:horizon}
+\end{equation}
+
+Consider running \eqref{eq:recurrence} twice over the $H$ inputs preceding
+block $j$, $x[jL-H], \dots, x[jL-1]$. We call these two trajectories `rails' and
+denote them by $\ell_t$ and $h_t$; bounding all trajectories between them is the
+sandwiching argument of coupling from the past~\cite{proppwilson1996}. The low rail enters with
+$\ell_0 = s_{\min} = 0$ and the high rail with $h_0 = s_{\max} = 2^B-1$. Let $s_t$
+be the filter's true state over the same samples.
+
+\begin{theorem}
+\label{thm:cert}
+For every input sequence and every true state history,
+$\ell_H \le s_H \le h_H$ and $h_H - \ell_H \le R$.
+\end{theorem}
+
+\begin{proof}
+The true state entering the warm-up lies in $[0, 2^B - 1]$, so
+$\ell_0 \le s_0 \le h_0$. All three trajectories receive the same inputs, so
+Lemma~\ref{lem:monotone} preserves this ordering at every step, giving
+$\ell_t \le s_t \le h_t$ for all $t$.
+
+For the gap, let $g_t = h_t - \ell_t$. Lemma~\ref{lem:gap} gives
+$g_{t+1} \le c(g_t)$. Since $c$ is nondecreasing, induction on $t$ gives
+$g_t \le c^{(t)}(g_0) = c^{(t)}(2^B - 1)$, and by \eqref{eq:horizon}
+$g_H \le R$.
+\end{proof}
+
+$H$ is finite: by \eqref{eq:stall}, every gap larger than $R$ shrinks by at
+least one per step, so $H \le 2^B - 1 - R$. In practice $H$ is far smaller,
+because $c(g) < \alpha g + 1$ shrinks large gaps geometrically. $H$ depends only
+on $A$, $D$, and $B$, not on the input, so it is computed once at design time by
+iterating $c$. Table~\ref{tab:rh} lists $R$ and $H$ for representative settings.
+
+Both constants grow with the filter's time constant $1/(1-\alpha) = D/m$. The dead
+zone is $R \approx D/m$, and since the gap shrinks by roughly a factor $\alpha$
+per step until it nears $R$, $H \approx \frac{D}{m}\ln\!\left(2^B/R\right)$.
+Heavily smoothing filters, with $\alpha$ close to $1$, therefore need both the
+most table lanes and the longest warm-up.
+
+Theorem~\ref{thm:cert} has a consequence for the hardware: since
+$s_H \in [\ell_H, \ell_H + R]$, only the lower rail needs to be computed at run
+time. The upper rail is a proof device and is never built.
+
+\input{tables/rh}
+
+\subsection{Shared-Base Gap Table}
+\label{sec:table}
+
+By Theorem~\ref{thm:cert}, the true entry state of block $j$ lies in
+$[\ell, \ell + R]$, where $\ell = \ell_H$ is the lower rail at the start of the
+block. Thus, we only need to fill the transfer map $F_j(s_{\text{entry, }j})$ with these $R+1$ entry states to sufficiently represent the block. We can do so by computing \eqref{eq:recurrence} on just one `base' trajectory, only keeping track of the offset between the base and the $R$ remaining trajectories.
+
+
+One full-width base $b_t$ runs \eqref{eq:recurrence} over the block's $L$ inputs, entering from $b_0 = \ell$. We set up $R+1$ lanes, indexed by $i = 0, \dots, R$, that keep track of the gap $g_i$ (distance above the base) of the copy started at $\ell + i$. Each copy's state is now represented as $b_t + g_i$. Initially, $g_i = i$; we are enumerating all entry states between $\ell$ and $\ell+R$. By Lemma~\ref{lem:monotone}, a lane never falls below the base, and by Lemma~\ref{lem:gap}, its gap never grows, so $0 \le g_i \le i \le R$ throughout the block. Therefore, every gap fits in $\lceil \log_2(R+1) \rceil$ bits, making the gap table cheap in hardware.
+
+\paragraph{The remainder}
+Let $c_t = m\,x_t + \rho$. At each step the base computes $A b_t + c_t$ and
+divides by $D$, leaving a quotient and a remainder:
+\begin{equation}
+A\,b_t + c_t = D\,b_{t+1} + r_t, \qquad 0 \le r_t \le D - 1.
+\label{eq:remainder}
+\end{equation}
+The quotient is the new base state. The remainder is the part the floor
+discards; in hardware it is the low $\log_2 D$ bits of $A b_t + c_t$, so it
+costs nothing extra. 
+
+\begin{lemma}
+\label{lem:lane}
+For any gap $0 \le g \le R$, the next gap is
+\begin{equation}
+g' = g - \mathbbm{1}\!\left[\, m\,g > r_t \,\right] .
+\label{eq:lane}
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+The lane state is $b_t + g$, so its next value is
+\begin{align*}
+\left\lfloor \frac{Ab_t + m x_t + \rho + A g}{D} \right\rfloor
+&= \left\lfloor \frac{Db_{t+1} + r_t + A g}{D} \right\rfloor \\
+&= b_{t+1} + \left\lfloor \frac{r_t + A g}{D} \right\rfloor ,
+\end{align*}
+giving $g' = \lfloor (r_t + A g)/D \rfloor$. Using $-\lfloor z \rfloor = \lceil -z \rceil$~\cite{graham1994}
+and moving the integer $g$ inside the ceiling,
+\begin{equation*}
+g - g' = \left\lceil g - \frac{r_t + A g}{D} \right\rceil
+       = \left\lceil \frac{m\,g - r_t}{D} \right\rceil .
+\end{equation*}
+Since $g \le R$, $0 \le m g \le D - 1$, and since $0 \le r_t \le D - 1$, the
+argument lies in $(-1, 1)$. The ceiling is therefore $1$ when $m g > r_t$
+and $0$ otherwise. The remainder therefore tells us whether or not a gap moves at each step, thus allowing for a cheap way to measure how all gaps move through the block's $L$ samples.
+\end{proof}
+
+
+
+\paragraph{The table}
+At every step the base computes $b_{t+1}$ and $r_t$, broadcasts $r_t$ to every
+lane, and each lane applies \eqref{eq:lane}. After the $L$ block inputs, the
+worker holds the base $b_L$ and the gaps $g_0, \dots, g_R$, with
+\begin{equation}
+F_j(\ell + i) = b_L + g_i, \qquad i = 0, 1, \dots, R .
+\label{eq:lookup}
+\end{equation}
+This pair of one shared base and a list of small offsets is the shared-base gap
+table. We then only require one copy of the filter per block, and only the base needs the full $B$ bits. Each lane needs only $\lceil \log_2(R+1) \rceil$ bits of state and a
+compare-and-decrement, independent of $B$; Section~\ref{sec:worker} gives its
+hardware form.
+
+\subsection{Chaining}
+
+The input is processed into $P$ parallel blocks, each with its own worker. Once every worker has built its table, we now effectively have the map $F_j(s_{\text{entry, }j})$ for each block, allowing us to look up the exit state for any given entry state within the certified window. For each group of blocks, the first block's starting state is known; it is either the filter's initial state at startup or it is the final state of the previous group. Because each block's entry state is just the exit state of the block before it, we can use the gap table to chain together the entry and exit states of each block:
+\begin{equation}
+s_{j+1} = F_j(s_j) = b_{j,L} + g_{j,\,s_j - \ell_j} ,
+\label{eq:chain}
+\end{equation}
+for $j = 0, 1, \dots, P-1$, where $b_{j,L}$ and $g_{j,i}$ are the base and offsets of block $j$'s table.
+
+Each lookup is valid: by Theorem~\ref{thm:cert}, the true entry state satisfies
+$\ell_j \le s_j \le \ell_j + R$, so the index $s_j - \ell_j$ always falls in
+$\{0, \dots, R\}$ and the table always holds the answer. No entry state outside
+the certified window can occur, so no fallback path is needed.
+
+A lookup is one narrow subtraction to form the index $i$, one selection among
+$R+1$ offsets, and one addition to the base. Chaining is the only sequential
+step in H-Cert, as lookup $j+1$ cannot start until lookup $j$ returns. The chain
+therefore costs $P$ dependent lookups per group. In our implementation, each lookup takes
+two cycles, contributing $2P$ cycles per group (Section~\ref{sec:throughput}).
+
+\subsection{Replay}
+\label{sec:replay}
+Once the chain has produced the entry states $s_0, \dots, s_{P-1}$, every worker
+replays its block, running \eqref{eq:recurrence} from $s_j$ over its $L$
+input samples and emitting each state as an output sample. The $P$ workers replay
+concurrently, so the group's $PL$ replay outputs are produced in $L$ steps, $P$ samples
+per step.
+
+\begin{theorem}
+\label{thm:exact}
+The outputs of H-Cert are identical to those of the sequential filter
+\eqref{eq:recurrence} for every input sequence.
+\end{theorem}
+
+\begin{proof}
+We show by induction over blocks, in stream order, that every entry state $s_j$
+equals the sequential filter's state at the start of block $j$.
+The first block of the stream enters at the filter's initial state, which is
+known. Suppose $s_j$ is correct. By Theorem~\ref{thm:cert}, $s_j$ lies in
+$[\ell_j, \ell_j + R]$. By Lemma~\ref{lem:lane}, every offset $g_{j,i}$ is exact,
+so \eqref{eq:lookup} gives $F_j(\ell_j + i)$ exactly for every $i$, and
+\eqref{eq:chain} returns the correct $s_{j+1}$. Across a group boundary, $s_P$
+is carried forward as the next group's $s_0$, so the induction continues.
+Finally, replay applies \eqref{eq:recurrence} to the correct entry state and
+the same inputs, so it reproduces the sequential outputs exactly.
+\end{proof}
+
+Blocks near the start of the stream have warm-up windows that begin before the
+first sample, and their missing inputs are taken as zero. This is consistent
+with the sequential filter when it starts from $y = 0$: since $f(0, 0) = 0$,
+a zero state with zero input stays at zero, so prepending any number of zero
+inputs leaves every later state unchanged. Theorem~\ref{thm:cert} therefore
+applies to these blocks without modification.
+
+Per group, each worker spends $H + L$ steps building its table, one
+lookup in the chain, and $L$ steps replaying. Only the $L$ replay steps produce
+output, so the warm-up and the chain are overheads amortized over the block; H-Cert
+needs $L \gg H$ to approach its throughput limit, and the resulting buffering is
+the source of its latency (Section~\ref{sec:throughput}).
